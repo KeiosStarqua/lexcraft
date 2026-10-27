@@ -1,6 +1,13 @@
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import { createBoard, createDefaultCellTypeRegistry, createGameState } from '@/core'
+import {
+  createDefaultBoard,
+  createDefaultCellTypeRegistry,
+  createGame,
+  createStubDictionary,
+  DEFAULT_LANGUAGE,
+  isDemoLanguage,
+} from '@/core'
 import { Hud } from './hud'
 import { toBoardView } from './phaser/board-view'
 import { useBoardGame } from './use-board-game'
@@ -11,12 +18,18 @@ export function PlayPage() {
   const { names, languages } = route.useSearch()
 
   const state = useMemo(
-    () =>
-      createGameState({
-        players: names.map((name) => ({ name })),
-        languages,
-        board: createBoard(),
-      }),
+    () => {
+      // Only en + vi have letters in the demo; the real play UI comes later.
+      const playable = languages.filter(isDemoLanguage)
+      return createGame(
+        {
+          players: names.map((name) => ({ name })),
+          languages: playable.length > 0 ? playable : [DEFAULT_LANGUAGE],
+          board: createDefaultBoard(),
+        },
+        { dictionary: createStubDictionary() },
+      )
+    },
     [names, languages],
   )
   const view = useMemo(

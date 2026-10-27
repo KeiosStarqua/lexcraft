@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { createBoard, createDefaultCellTypeRegistry } from '@/core'
-import { Badge } from '@/shared/ui/badge'
+import { createDefaultBoard, createDefaultCellTypeRegistry } from '@/core'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { PageShell } from '@/shared/ui/page-shell'
 
@@ -10,14 +9,14 @@ import { PageShell } from '@/shared/ui/page-shell'
  */
 export function BoardEditorPage() {
   const registry = useMemo(() => createDefaultCellTypeRegistry(), [])
-  const board = useMemo(() => createBoard(), [])
+  const board = useMemo(() => createDefaultBoard(), [])
 
   return (
     <PageShell title="Board editor" description="Design a custom board. Editing tools are coming.">
       <Card>
         <CardTitle>Cell types</CardTitle>
         <CardDescription>
-          Cell types come from a registry. These samples are placeholders, not the final catalog.
+          Cell types come from a registry. The editor can define more beyond this default catalog.
         </CardDescription>
         <ul className="grid gap-2 sm:grid-cols-2">
           {registry.list().map((type) => (
@@ -28,10 +27,7 @@ export function BoardEditorPage() {
                 style={{ backgroundColor: type.color }}
               />
               <span className="flex min-w-0 flex-col">
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  {type.label}
-                  {type.sample ? <Badge>Sample</Badge> : null}
-                </span>
+                <span className="text-sm font-medium">{type.label}</span>
                 <span className="text-xs text-muted-foreground">{type.description}</span>
               </span>
             </li>
@@ -43,10 +39,10 @@ export function BoardEditorPage() {
         <CardTitle>
           Board {board.width}×{board.height}
         </CardTitle>
-        <CardDescription>Preview of a blank default board.</CardDescription>
+        <CardDescription>Preview of the default board.</CardDescription>
         <div
           role="img"
-          aria-label={`Blank ${board.width} by ${board.height} board`}
+          aria-label={`Default ${board.width} by ${board.height} board`}
           className="grid aspect-square w-full gap-px rounded-lg border border-border bg-border p-px"
           style={{ gridTemplateColumns: `repeat(${board.width}, minmax(0, 1fr))` }}
         >
