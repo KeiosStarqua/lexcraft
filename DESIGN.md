@@ -74,6 +74,7 @@ It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values
 - **Platform:** mobile web / PWA first.
 - **Package manager:** bun.
 - **Framework and bundler:** TanStack Start in SPA mode (static client build, no SSR) on Vite. UI is Tailwind CSS plus shadcn/ui-style components, with Phosphor Icons.
+- **Hosting:** static build served by nginx in a Komodo stack on the OpfaOS EC2, behind host Caddy and Cloudflare at `lexcraft.openfarmgroup.com`. Details in `docs/deploy.md`.
 - **PWA:** web manifest in `public/` and a Workbox service worker generated after the build (`scripts/build-sw.ts`) that precaches the static build and falls back to `/_shell.html`.
 
 ### Open

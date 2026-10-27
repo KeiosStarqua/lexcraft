@@ -155,10 +155,13 @@ Root-level docs and files owned by this file:
 
 - `README.md` — project overview, run/build instructions
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
-- `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets
+- `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`)
+- `deploy.sh`, `.dockerignore` — deploy entry point (wraps `opfa-deploy`) and image build context filter
+- `docs/deploy.md` — deploy shape and runbook for OpfaOS (`lexcraft.openfarmgroup.com`)
 - `.cursor/rules/LOOP.mdc` — loop engineering rules installed by sync-loop (do not edit by hand)
 - `.cursor/loop.jsonc` — loop tracker metadata (placeholders until Keios sets a project)
 
 Child docs:
 
 - `src/AGENTS.md` — app source: layers, feature layout, Phaser boundary
+- `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS

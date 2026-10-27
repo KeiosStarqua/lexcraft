@@ -35,7 +35,7 @@ The service worker is only registered in production builds, so test offline beha
 
 ## Hosting
 
-`bun run build` produces a static site in `dist/client` (no server needed). Host it on any static host and rewrite unknown paths to `/_shell.html` (SPA fallback), e.g. Netlify `_redirects`: `/* /_shell.html 200`. Serve over HTTPS so the service worker and install prompt work.
+`bun run build` produces a static site in `dist/client` (no server needed). It is deployed to the OpfaOS EC2 as a Komodo stack behind Caddy at https://lexcraft.openfarmgroup.com with `./deploy.sh` (see `docs/deploy.md`). Any other static host works too: rewrite unknown paths to `/_shell.html` (SPA fallback) and serve over HTTPS so the service worker and install prompt work.
 
 ## Layout
 
@@ -43,6 +43,7 @@ The service worker is only registered in production builds, so test offline beha
 - `src/features` — feature modules (home, game-setup, play, board-editor, settings)
 - `src/shared` — shared UI, utilities, PWA helpers
 - `src/routes` — TanStack Router file routes (thin; they render feature pages)
+- `deploy/`, `deploy.sh`, `docs/deploy.md` — OpfaOS deploy (nginx image, Komodo stack, Caddy site)
 
 ## Opening the repo
 
