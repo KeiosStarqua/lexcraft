@@ -51,9 +51,21 @@ It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values
 - Multi-language support. The demo ships **en** and **vi** (letters and dictionaries); other codes may be listed in the UI but are not playable.
 - The player chooses the language(s) at game start.
 - A word is valid if it appears in **any** of the game's selected language dictionaries (OR).
-- Engine contract: `Dictionary { has(word: string): boolean }`, case-insensitive. `en` words normalize to uppercase A–Z; `vi` words normalize to NFC with locale casefold. `createGame` takes the dictionary as an injected option; `createStubDictionary()` (any alphabetic word of 2+ letters) is for tests and the placeholder UI; `createUnionDictionary` ORs several.
+- Engine contract: `Dictionary { has(word: string): boolean }`, case-insensitive. `createGame` takes the dictionary as an injected option; `createStubDictionary()` (any alphabetic word of 2+ letters) is for tests and as the fallback when a word list fails to load; `createUnionDictionary` ORs several.
 - Vietnamese tiles are the 29 toneless letters (A Ă Â B C D Đ E Ê G H I K L M N O Ô Ơ P Q R S T U Ư V X Y). Tone marks are not tiles, so the engine submits toneless words and a vi dictionary must match tone-insensitively (`stripTones` helps).
-- Word lists themselves (sources, formats, licensing, size) arrive in F2 and are still **Open**.
+- Only **en** and **vi** have word lists. New Game offers only these two; a link with another language code fails with a clear error (`UnsupportedLanguageError`).
+
+#### Word lists (Locked for the demo)
+
+- Format: plain text, UTF-8, one word per line, `#` comment lines allowed. Committed in `public/dictionaries/` (`en.txt`, `vi.txt`, `NOTICE.txt`) so a fresh clone works offline; the app fetches them from `/dictionaries/<code>.txt` and the service worker precaches them. `bun run dictionaries` regenerates them (`scripts/fetch-dictionaries.ts`).
+- **en** (`en.txt`, 194,152 words, 1.9 MB raw, about 0.5 MB gzipped): the Wordnik wordlist `wordlist-20210729.txt`, pinned at commit `46e6215d0f90356afe9c8ba4be347e7e98cb425c`, <https://github.com/wordnik/wordlist>, **MIT License**, Copyright (c) 2020 Wordnik. Trimmed to a–z words of 2–15 letters. Attribution and the license text are in `public/dictionaries/NOTICE.txt`.
+- **vi** (`vi.txt`, 3,361 syllables, 18 KB raw, about 8 KB gzipped): no third-party data. Vietnamese is written one syllable per word and Lexcraft tiles are toneless, so a vi word is a toneless syllable. The list is generated from orthography rules (onset × rime, with c/k, g/gh, ng/ngh, gi, qu and y/i spelling rules) in `scripts/lib/vi-syllables.ts`. It was checked against the CC0 Mozilla Common Voice Vietnamese sentences (every native syllable accepted); that corpus is not included. Rule-based, so it may accept a few toneless syllables no word uses; it does not reject real ones. Multi-syllable vi words are not in the list: a vi play is one syllable per word.
+- No GPL, CC-BY-SA or other copyleft/attribution-heavy source is used. The GPL-2.0 `duyet/vietnamese-wordlist` was rejected for that reason.
+- Lookup normalization (one shared path, `src/core/dictionary/word-list.ts`, built on `normalizeWord` and `stripTones`):
+  - **en**: input must be only A–Z/a–z (a Vietnamese `ĂN` is *not* folded to `AN` for the English list); uppercased.
+  - **vi**: NFC, uppercased with the `vi` locale, tone marks stripped, letters only. Letter modifiers stay distinct (`Ă ≠ A`, `Đ ≠ D`).
+  - The same function builds the index from the list and looks words up, so list and engine cannot drift.
+- Loading: `loadGameDictionary(languages, source)` loads each language through a `WordListSource` (the app uses `fetch`; tests read the files), ORs them, and returns `{ dictionary, failed }`. A supported language whose list cannot be read falls back to the permissive stub, is listed in `failed`, and the play screen shows a notice. New Game loads the lists before navigating; `/play` loads them in its route loader (cached for the session).
 
 ### Letters and turns
 
@@ -132,12 +144,11 @@ Letter frequency tables (copies in the bag):
 - **Package manager:** bun.
 - **Framework and bundler:** TanStack Start in SPA mode (static client build, no SSR) on Vite. UI is Tailwind CSS plus shadcn/ui-style components, with Phosphor Icons.
 - **Hosting:** static build served by nginx in a Komodo stack on the OpfaOS EC2, behind host Caddy and Cloudflare at `lexcraft.openfarmgroup.com`. Details in `docs/deploy.md`.
-- **PWA:** web manifest in `public/` and a Workbox service worker generated after the build (`scripts/build-sw.ts`) that precaches the static build and falls back to `/_shell.html`.
+- **PWA:** web manifest in `public/` and a Workbox service worker generated after the build (`scripts/build-sw.ts`) that precaches the static build (including the word lists) and falls back to `/_shell.html`.
 
 ### Open
 
 - Backend (the demo is offline-first; whether any backend is needed at all, e.g. for link sharing, is undecided).
-- Dictionary sources and storage (bundled vs downloaded, size budget for offline use) — F2.
 - Persistence mechanism for saved games and boards (IndexedDB or localStorage later); not needed by the rules engine.
 
 ## Later (not in the demo)

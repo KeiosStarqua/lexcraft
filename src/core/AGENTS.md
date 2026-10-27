@@ -8,7 +8,7 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 
 - `board/` — `Board`, size limits (5–25), `createDefaultBoard`, board JSON v1 (`serializeBoard`, `parseBoard`)
 - `cells/` — cell effects (`letter-multiplier`, `word-multiplier`, `blocked`, `start`) and `CellTypeRegistry` with the locked default catalog
-- `dictionary/` — `Dictionary` contract, normalization, stub and union dictionaries, language list (`DEMO_LANGUAGES` = en, vi)
+- `dictionary/` — `Dictionary` contract, normalization, stub and union dictionaries, language list (`DEMO_LANGUAGES` = en, vi), real word lists (`word-list.ts`: `loadDictionary`, `createLanguageDictionary`, `loadGameDictionary`, `WordListSource` port)
 - `tiles/` — letter frequency tables, bag, seeded `Random`, shuffle
 - `game/` — `GameState`, `createGame`, `placeMove` / `exchangeTiles` / `passTurn`, placement analysis (`place.ts`), scoring (`score.ts`)
 - `__tests__/` — bun tests and shared test helpers
@@ -20,12 +20,13 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 - State is immutable. Actions return `{ ok: true, state }` or `{ ok: false, error }` and never throw for illegal moves; `createGame` and `createBoard` throw on invalid setup.
 - Word validity comes only from the injected `Dictionary`; cell behaviour only from the injected `CellTypeRegistry`.
 - Letters carry no point values. Do not add Scrabble tile values, bag counts, or premium-square scoring.
+- Word lists come in through the `WordListSource` port; core never fetches or reads files. Lookup keys always go through `normalizeWord` / `stripTones` (no second normalization). Tests use `createStubDictionary` when they need permissive acceptance and the committed lists (`readWordListFile` in `__tests__/helpers.ts`) for dictionary behaviour.
 - A change to a rule, table, or scoring formula must update `DESIGN.md` in the same change.
 
 ## Work Guidance
 
 - Add a cell effect by extending `CellEffect` and the helpers in `cells/cell-type.ts`, not by special-casing ids.
-- Add a language by adding a frequency table in `tiles/letter-tables.ts` and listing it in `DEMO_LANGUAGES`.
+- Add a language by adding a frequency table in `tiles/letter-tables.ts`, listing it in `DEMO_LANGUAGES`, and committing a word list in `public/dictionaries/` with its notice and `DESIGN.md` entry.
 
 ## Verification
 
