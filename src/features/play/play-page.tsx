@@ -10,7 +10,7 @@ import { useBoardGame } from './use-board-game'
 const route = getRouteApi('/play')
 
 export function PlayPage() {
-  const { names, languages } = route.useSearch()
+  const { names, languages, width, height } = route.useSearch()
 
   // The route loader has already loaded the word lists into the query cache.
   const { data: game } = useSuspenseQuery(gameDictionaryQueryOptions(languages))
@@ -21,11 +21,11 @@ export function PlayPage() {
         {
           players: names.map((name) => ({ name })),
           languages,
-          board: createDefaultBoard(),
+          board: createDefaultBoard(width, height),
         },
         { dictionary: game.dictionary },
       ),
-    [names, languages, game.dictionary],
+    [names, languages, width, height, game.dictionary],
   )
   const view = useMemo(
     () => toBoardView(state.board, createDefaultCellTypeRegistry()),

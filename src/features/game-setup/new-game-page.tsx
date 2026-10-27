@@ -10,6 +10,7 @@ import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { PageShell } from '@/shared/ui/page-shell'
+import { BoardSizeField } from './board-size-field'
 import { languagesQueryOptions } from './languages-query'
 import { defaultSetupValues, setupSchema } from './setup-schema'
 
@@ -29,12 +30,12 @@ export function NewGamePage() {
         .map((name, index) => name.trim() || defaultPlayerName(index))
       // Load (and cache) the word lists before leaving setup.
       await queryClient.ensureQueryData(gameDictionaryQueryOptions(value.languages))
-      return navigate({ to: '/play', search: { names, languages: value.languages } })
+      return navigate({ to: '/play', search: { names, languages: value.languages, width: value.width, height: value.height } })
     },
   })
 
   return (
-    <PageShell title="New game" description="Choose who plays and which language(s) to play in.">
+    <PageShell title="New game" description="Choose who plays, the language(s) and the board size.">
       <form
         className="flex flex-col gap-6"
         onSubmit={(event) => {
@@ -129,6 +130,23 @@ export function NewGamePage() {
               </>
             )}
           </form.Field>
+        </Card>
+
+        <Card>
+          <CardTitle id="board-heading">Board size</CardTitle>
+          <CardDescription>Default 15×15. Width and height can each be 5 to 25.</CardDescription>
+          <form.Subscribe selector={(state) => [state.values.width, state.values.height] as const}>
+            {([width, height]) => (
+              <BoardSizeField
+                width={width}
+                height={height}
+                onChange={(next) => {
+                  form.setFieldValue('width', next.width)
+                  form.setFieldValue('height', next.height)
+                }}
+              />
+            )}
+          </form.Subscribe>
         </Card>
 
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
