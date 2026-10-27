@@ -1,19 +1,102 @@
-# AGENTS.md
+# DOX framework
 
-Guidance for coding agents working in the Lexcraft repo.
+- DOX is highly performant AGENTS.md hierarchy installed here
+- Agent must follow DOX instructions across any edits
 
-## What this project is
+## Core Contract
 
-Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `README.md` and `DESIGN.md` for context.
+- AGENTS.md files are binding work contracts for their subtrees
+- Work products, source materials, instructions, records, assets, and durable docs must stay understandable from the nearest applicable AGENTS.md plus every parent AGENTS.md above it
 
-## Scope
+## Read Before Editing
 
-- The repo is at the scaffolding stage. Only do what the current task asks.
+1. Read the root AGENTS.md
+2. Identify every file or folder you expect to touch
+3. Walk from the repository root to each target path
+4. Read every AGENTS.md found along each route
+5. If a parent AGENTS.md lists a child AGENTS.md whose scope contains the path, read that child and continue from there
+6. Use the nearest AGENTS.md as the local contract and parent docs for repo-wide rules
+7. If docs conflict, the closer doc controls local work details, but no child doc may weaken DOX
+
+Do not rely on memory. Re-read the applicable DOX chain in the current session before editing.
+
+## Update After Editing
+
+Every meaningful change requires a DOX pass before the task is done.
+
+Update the closest owning AGENTS.md when a change affects:
+
+- purpose, scope, ownership, or responsibilities
+- durable structure, contracts, workflows, or operating rules
+- required inputs, outputs, permissions, constraints, side effects, or artifacts
+- user preferences about behavior, communication, process, organization, or quality
+- AGENTS.md creation, deletion, move, rename, or index contents
+
+Update parent docs when parent-level structure, ownership, workflow, or child index changes. Update child docs when parent changes alter local rules. Remove stale or contradictory text immediately. Small edits that do not change behavior or contracts may leave docs unchanged, but the DOX pass still must happen.
+
+## Hierarchy
+
+- Root AGENTS.md is the DOX rail: project-wide instructions, global preferences, durable workflow rules, and the top-level Child DOX Index
+- Child AGENTS.md files own domain-specific instructions and their own Child DOX Index
+- Each parent explains what its direct children cover and what stays owned by the parent
+- The closer a doc is to the work, the more specific and practical it must be
+
+## Child Doc Shape
+
+- Create a child AGENTS.md when a folder becomes a durable boundary with its own purpose, rules, responsibilities, workflow, materials, or quality standards
+- Work Guidance must reflect the current standards of the project or user instructions; if there are no specific standards or instructions yet, leave it empty
+- Verification must reflect an existing check; if no verification framework exists yet, leave it empty and update it when one exists
+
+Default section order:
+- Purpose
+- Ownership
+- Local Contracts
+- Work Guidance
+- Verification
+- Child DOX Index
+
+## Style
+
+- Keep docs concise, current, and operational
+- Document stable contracts, not diary entries
+- Put broad rules in parent docs and concrete details in child docs
+- Prefer direct bullets with explicit names
+- Do not duplicate rules across many files unless each scope needs a local version
+- Delete stale notes instead of explaining history
+- Trim obvious statements, repeated rules, misplaced detail, and warnings for risks that no longer exist
+
+## Closeout
+
+1. Re-check changed paths against the DOX chain
+2. Update nearest owning docs and any affected parents or children
+3. Refresh every affected Child DOX Index
+4. Remove stale or contradictory text
+5. Run existing verification when relevant
+6. Report any docs intentionally left unchanged and why
+
+## User Preferences
+
+When the user requests a durable behavior change, record it here or in the relevant child AGENTS.md
+
+### Project
+
+Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `README.md` and `DESIGN.md`.
+
+### Scope
+
+- The repo is at the scaffolding stage (documentation only). Only do what the current task asks.
 - Do not add app code, install dependencies, or set up a bundler unless explicitly asked.
 - Do not add a git remote, push, or commit unless the user asks.
-- AI opponents/variants are planned later; do not build them in v0.
+- AI opponents/variants are planned later; do not build them in the demo.
 
-## Stack preferences
+### Game rules
+
+- Do not invent Scrabble rules or copy Scrabble mechanics (tile bag, premium-square scoring, letter values, etc.) and present them as Lexcraft rules.
+- If a rule is not defined in `DESIGN.md`, treat it as undecided: ask or record it as an open question instead of making it up.
+- Keep rules data-driven and configurable, since the board is customizable.
+- The rules engine is plain TypeScript, independent of Phaser and the UI.
+
+### Stack preferences
 
 - TypeScript (strict mode when a project is set up).
 - Phaser 3 for the game board where a game renderer is useful.
@@ -21,20 +104,57 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 - Mobile web / PWA first.
 - Prefer small, well-known, pinned dependencies. Flag anything unusual.
 
-## Game rules
-
-- **Do not invent Scrabble rules** or copy Scrabble mechanics (tile bag, premium-square scoring, letter values, etc.) and present them as Lexcraft rules.
-- If a rule is not defined in `DESIGN.md`, treat it as undecided: ask or record it as an open question instead of making it up.
-- Keep rules data-driven and configurable, since the board is customizable.
-
-## Working style
+### Working style
 
 - Keep changes small and focused; one concern per change.
 - Read existing files before editing, and match the existing style.
 - Update `DESIGN.md` when a design decision changes.
 - Do not ignore or delete `README.md`, `AGENTS.md`, or `DESIGN.md`.
 
-## Language
+### Language
 
 - All docs, code, comments, and commit messages: English.
 - When talking directly to Keios, casual Vietnamese is preferred. This applies to chat only, not to files in the repo.
+
+### Architecture Principles
+
+Code follows **Clean Architecture**: dependencies point inward (entities → use cases → adapters → frameworks). Business rules never depend on UI, DB, or framework details.
+
+#### SOLID
+
+- **S**: One reason to change per module
+- **O**: Extend behavior with new types, not edits to stable code
+- **L**: Subtypes must honor base contracts
+- **I**: Small, role-specific interfaces
+- **D**: Inner layers depend on abstractions, not concrete frameworks
+
+#### Frontend: feature layer
+
+Organize by feature under `features/<name>/` (components, hooks, api, types). Features may import `shared/`; `shared/` never imports features. Export only the public surface via `index.ts`.
+
+#### Deep modules
+
+Prefer modules with **simple interfaces and substantial hidden complexity**. Avoid shallow pass-through wrappers. Split only when a module hides real complexity — not to hit arbitrary file-size limits.
+
+#### Design patterns
+
+Use GoF patterns when they match a recurring problem — not for decoration. Catalog: https://refactoring.guru/design-patterns/catalog
+
+#### UI design: Apple HIG
+
+Design every UI against the [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) and its eight [design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles): Purpose, Agency, Responsibility, Familiarity, Flexibility, Simplicity, Craft, Delight. Get people straight to the task, make actions reversible, give clear feedback, explain every permission and data use, keep visuals and interactions consistent, and treat accessibility as a requirement from the start. On Apple platforms, follow the platform, Foundations, Patterns, and Components pages and prefer system components. On other platforms, apply the principles and Foundations without copying Apple-only conventions. Icons stay on Phosphor (below).
+
+#### UI icons
+
+Use [Phosphor Icons](https://github.com/phosphor-icons/homepage#phosphor-icons) for every icon in the UI. Pick the official package for the stack (React: `@phosphor-icons/react`, Vue: `@phosphor-icons/vue`, web: `@phosphor-icons/web`, or the matching port). Do not mix in another icon set.
+
+## Child DOX Index
+
+The repo is documentation only; there are no durable child boundaries yet, so no child `AGENTS.md` files exist. Root-level docs owned by this file:
+
+- `README.md` — project overview and status
+- `DESIGN.md` — demo design: locked decisions vs open implementation details
+- `.cursor/rules/LOOP.mdc` — loop engineering rules installed by sync-loop (do not edit by hand)
+- `.cursor/loop.jsonc` — loop tracker metadata (placeholders until Keios sets a project)
+
+Add a child `AGENTS.md` (and list it here) when a folder such as `src/` or `docs/` becomes a durable boundary.
