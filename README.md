@@ -8,22 +8,43 @@ AI opponents/variants are planned for later and are not part of the first versio
 
 ## Status
 
-Early scaffolding. This repo currently contains documentation only — no app code, no dependencies installed yet. The demo scope is locked in `DESIGN.md`: 15×15 default board with custom sizes, a configurable special-cell system with a board editor, 1–4 local players, multi-language dictionaries, JSON board save/share, and an offline PWA. No online multiplayer or AI in the demo.
+Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with sample types, and the offline PWA shell are in place. Game logic (tiles, move validation, scoring, end of game), dictionaries, a working board editor, and JSON board save/share are not built yet. The demo scope is locked in `DESIGN.md`. No online multiplayer or AI in the demo.
 
-## Planned stack
+## Stack
 
-- **Language:** TypeScript
-- **Game board:** Phaser 3 (where a canvas/game renderer is useful)
-- **App UI / data:** TanStack (Router, Query, and others as needed)
-- **Platform:** mobile via web / PWA first
+- **Language:** TypeScript (strict)
+- **App:** TanStack Start (SPA mode) + Router + Query + Form, Zod
+- **UI:** Tailwind CSS 4, shadcn/ui-style components, Phosphor Icons
+- **Game board:** Phaser 3
+- **PWA:** installable, offline app shell via a Workbox service worker
+- **Package manager:** bun
 
-The rules engine is plain TypeScript, independent of Phaser and the UI. Tooling choices (bundler, package manager, test runner, backend) are not decided yet.
+The rules engine in `src/core` is plain TypeScript, independent of Phaser and the UI.
 
-## Opening the repo
+## Run
 
 ```bash
-cd /home/keios/repos/opfa-games/lexcraft
+bun install
+bun run dev        # dev server on http://localhost:3000
+bun run build      # production build into dist/client, plus the service worker
+bun run preview    # serve the production build locally (try the PWA / offline mode here)
+bun run typecheck  # tsc --noEmit
 ```
+
+The service worker is only registered in production builds, so test offline behavior with `build` + `preview`.
+
+## Hosting
+
+`bun run build` produces a static site in `dist/client` (no server needed). Host it on any static host and rewrite unknown paths to `/_shell.html` (SPA fallback), e.g. Netlify `_redirects`: `/* /_shell.html 200`. Serve over HTTPS so the service worker and install prompt work.
+
+## Layout
+
+- `src/core` — plain TypeScript game model (board, cell types, setup, state)
+- `src/features` — feature modules (home, game-setup, play, board-editor, settings)
+- `src/shared` — shared UI, utilities, PWA helpers
+- `src/routes` — TanStack Router file routes (thin; they render feature pages)
+
+## Opening the repo
 
 Start with:
 

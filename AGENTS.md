@@ -84,8 +84,8 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 
 ### Scope
 
-- The repo is at the scaffolding stage (documentation only). Only do what the current task asks.
-- Do not add app code, install dependencies, or set up a bundler unless explicitly asked.
+- The repo has a demo app skeleton (see `README.md`). Only do what the current task asks.
+- Do not add dependencies unless the task needs them.
 - Do not add a git remote, push, or commit unless the user asks.
 - AI opponents/variants are planned later; do not build them in the demo.
 
@@ -98,6 +98,7 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 
 ### Stack preferences
 
+- Package manager is **bun** (`bun install`, `bun run <script>`); commit `bun.lock`.
 - TypeScript (strict mode when a project is set up).
 - Phaser 3 for the game board where a game renderer is useful.
 - TanStack (Router, Query, etc.) for app UI and data, only where needed.
@@ -150,11 +151,14 @@ Use [Phosphor Icons](https://github.com/phosphor-icons/homepage#phosphor-icons) 
 
 ## Child DOX Index
 
-The repo is documentation only; there are no durable child boundaries yet, so no child `AGENTS.md` files exist. Root-level docs owned by this file:
+Root-level docs and files owned by this file:
 
-- `README.md` — project overview and status
+- `README.md` — project overview, run/build instructions
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
+- `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets
 - `.cursor/rules/LOOP.mdc` — loop engineering rules installed by sync-loop (do not edit by hand)
 - `.cursor/loop.jsonc` — loop tracker metadata (placeholders until Keios sets a project)
 
-Add a child `AGENTS.md` (and list it here) when a folder such as `src/` or `docs/` becomes a durable boundary.
+Child docs:
+
+- `src/AGENTS.md` — app source: layers, feature layout, Phaser boundary

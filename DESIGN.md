@@ -72,11 +72,12 @@ It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values
 - **App UI and data:** TanStack (Router for navigation, Query for async state, others only if needed) for menus, settings, and board editor screens.
 - **Separation:** the rules engine is plain TypeScript, independent of Phaser and the UI. It holds game state, move validation, and scoring, so it can be tested alone and reused later (e.g. by AI).
 - **Platform:** mobile web / PWA first.
+- **Package manager:** bun.
+- **Framework and bundler:** TanStack Start in SPA mode (static client build, no SSR) on Vite. UI is Tailwind CSS plus shadcn/ui-style components, with Phosphor Icons.
+- **PWA:** web manifest in `public/` and a Workbox service worker generated after the build (`scripts/build-sw.ts`) that precaches the static build and falls back to `/_shell.html`.
 
 ### Open
 
-- Bundler.
-- Package manager.
 - Test runner.
 - Backend (the demo is offline-first; whether any backend is needed at all, e.g. for link sharing, is undecided).
 - Exact multiplier table and cell-type catalog.
