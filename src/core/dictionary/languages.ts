@@ -1,6 +1,6 @@
 /**
- * Languages the UI can list. Real word lists (F2), sources and licensing are
- * Open (DESIGN.md). Only `DEMO_LANGUAGES` have letter tables for the bag.
+ * Languages the UI can list. Only `DEMO_LANGUAGES` have letter tables for the bag
+ * and word lists (DESIGN.md); the others are labels only.
  */
 export type LanguageCode = string
 

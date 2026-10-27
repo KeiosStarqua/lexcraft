@@ -7,6 +7,7 @@ import {
   type Board,
   type Dictionary,
   type GameState,
+  type WordListSource,
 } from '@/core'
 
 export function newGame(
@@ -47,3 +48,7 @@ export function across(x: number, y: number, word: string) {
 export function down(x: number, y: number, word: string) {
   return [...word].map((letter, i) => ({ x, y: y + i, letter }))
 }
+
+/** Reads the committed word lists of public/dictionaries (the same files the app serves). */
+export const readWordListFile: WordListSource = (language) =>
+  Bun.file(new URL(`../../../public/dictionaries/${language}.txt`, import.meta.url)).text()

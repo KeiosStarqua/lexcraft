@@ -1,8 +1,8 @@
 import type { LanguageCode } from './languages'
 
 /**
- * Word lookup contract. Real word lists arrive later; the rules engine only
- * depends on this interface. Lookups are case-insensitive.
+ * Word lookup contract. Real word lists are built in `word-list.ts`; the rules
+ * engine only depends on this interface. Lookups are case-insensitive.
  */
 export interface Dictionary {
   has(word: string): boolean
