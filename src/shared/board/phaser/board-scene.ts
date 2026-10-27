@@ -31,18 +31,56 @@ export class BoardScene extends Phaser.Scene {
   private ready = false
   private tileGraphics: Phaser.GameObjects.Graphics | null = null
   private tileTexts: Phaser.GameObjects.Text[] = []
+  private boardGraphics: Phaser.GameObjects.Graphics | null = null
+  /** Cell marks by cell index, kept so a redraw only touches cells that changed. */
+  private markTexts = new Map<number, { label: string; fill: number; text: Phaser.GameObjects.Text }>()
   private multiTouch = false
 
   constructor(
-    private readonly view: BoardView,
+    private view: BoardView,
     private readonly options: BoardSceneOptions = {},
   ) {
     super(BOARD_SCENE_KEY)
   }
 
   create(): void {
+    this.boardGraphics = this.add.graphics()
+    this.drawBoard()
+
+    this.tileGraphics = this.add.graphics()
+
+    this.controller = new BoardCameraController(this, this.view.width, this.view.height)
+    this.controller.attach()
+    this.input.on('pointerdown', this.onPointerDown)
+    this.input.on('pointerup', this.onPointerUp)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off('pointerdown', this.onPointerDown)
+      this.input.off('pointerup', this.onPointerUp)
+      this.controller?.destroy()
+      this.controller = null
+      this.markTexts.clear()
+      this.ready = false
+    })
+
+    this.ready = true
+    this.drawTiles()
+  }
+
+  /** Redraws the cells of a board of the same size; safe to call before the scene is created. */
+  setView(view: BoardView): void {
+    if (view.width !== this.view.width || view.height !== this.view.height) {
+      throw new RangeError('setView cannot change the board size')
+    }
+    this.view = view
+    if (this.ready) this.drawBoard()
+  }
+
+  /** Draws cell fills, grid lines and marks. Marks are only rebuilt for cells that changed. */
+  private drawBoard(): void {
+    const graphics = this.boardGraphics
+    if (!graphics) return
     const { width, height, fills, labels } = this.view
-    const graphics = this.add.graphics()
+    graphics.clear()
 
     fills.forEach((fill, index) => {
       const x = (index % width) * CELL_SIZE
@@ -59,9 +97,13 @@ export class BoardScene extends Phaser.Scene {
     }
 
     labels.forEach((label, index) => {
-      if (label === '') return
       const fill = fills[index] ?? 0xffffff
-      this.add
+      const existing = this.markTexts.get(index)
+      if (existing && existing.label === label && existing.fill === fill) return
+      existing?.text.destroy()
+      this.markTexts.delete(index)
+      if (label === '') return
+      const text = this.add
         .text(
           ((index % width) + 0.5) * CELL_SIZE,
           (Math.floor(index / width) + 0.5) * CELL_SIZE,
@@ -76,24 +118,12 @@ export class BoardScene extends Phaser.Scene {
           },
         )
         .setOrigin(0.5)
+      // Marks sit above the cells but below letters (the tile layer is added later and drawn on top).
+      this.children.sendToBack(text)
+      this.markTexts.set(index, { label, fill, text })
     })
-
-    this.tileGraphics = this.add.graphics()
-
-    this.controller = new BoardCameraController(this, width, height)
-    this.controller.attach()
-    this.input.on('pointerdown', this.onPointerDown)
-    this.input.on('pointerup', this.onPointerUp)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.input.off('pointerdown', this.onPointerDown)
-      this.input.off('pointerup', this.onPointerUp)
-      this.controller?.destroy()
-      this.controller = null
-      this.ready = false
-    })
-
-    this.ready = true
-    this.drawTiles()
+    // Keep the cell graphics under the marks.
+    this.children.sendToBack(graphics)
   }
 
   /** Replaces the letters and staged tiles; safe to call before the scene is created. */

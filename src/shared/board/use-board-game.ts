@@ -9,9 +9,10 @@ export interface BoardControls {
 }
 
 /**
- * Mounts a Phaser board into the returned container ref. `view` must be
- * referentially stable (memoize it): a new view rebuilds the game. `tiles`
- * may change freely; the board redraws its letters in place.
+ * Mounts a Phaser board into the returned container ref. Changing the board
+ * size rebuilds the game (and refits the camera); changing only the cells of
+ * the same size, or `tiles`, redraws in place and keeps the camera. Memoize
+ * `view` so it only changes when the board does.
  */
 export function useBoardGame(
   view: BoardView,
@@ -20,10 +21,16 @@ export function useBoardGame(
 ) {
   const containerRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<BoardGameHandle | null>(null)
+  const viewRef = useRef(view)
   const tilesRef = useRef(tiles)
   const tapRef = useRef(onCellTap)
 
   // Declared before the mount effect so the refs are current when the game is created.
+  useEffect(() => {
+    viewRef.current = view
+    handleRef.current?.setView(view)
+  }, [view])
+
   useEffect(() => {
     tilesRef.current = tiles
     handleRef.current?.setTiles(tiles)
@@ -33,12 +40,13 @@ export function useBoardGame(
     tapRef.current = onCellTap
   }, [onCellTap])
 
+  const { width, height } = view
   useEffect(() => {
     let cancelled = false
     void import('./phaser/create-board-game').then(({ createBoardGame }) => {
       const container = containerRef.current
       if (cancelled || !container) return
-      const handle = createBoardGame(container, view, {
+      const handle = createBoardGame(container, viewRef.current, {
         onCellTap: (x, y) => tapRef.current(x, y),
       })
       handle.setTiles(tilesRef.current)
@@ -49,7 +57,7 @@ export function useBoardGame(
       handleRef.current?.destroy()
       handleRef.current = null
     }
-  }, [view])
+  }, [width, height])
 
   const controls = useMemo<BoardControls>(
     () => ({

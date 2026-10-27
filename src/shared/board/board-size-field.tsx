@@ -57,7 +57,7 @@ function Dimension({ id, label, value, onChange }: DimensionProps) {
           inputMode="numeric"
           min={MIN_BOARD_SIZE}
           max={MAX_BOARD_SIZE}
-          className="text-center"
+          className="px-1 text-center"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}

@@ -9,6 +9,8 @@ export interface BoardGameHandle {
   fit(): void
   /** Shows committed letters and this turn's staged tiles. */
   setTiles(tiles: BoardTiles): void
+  /** Redraws the cells in place. The board size must not change (create a new game for that). */
+  setView(view: BoardView): void
   destroy(): void
 }
 
@@ -43,6 +45,7 @@ export function createBoardGame(
     zoomOut: () => scene.controller?.zoomOut(),
     fit: () => scene.controller?.fit(),
     setTiles: (tiles) => scene.setTiles(tiles),
+    setView: (next) => scene.setView(next),
     destroy: () => game.destroy(true),
   }
 }
