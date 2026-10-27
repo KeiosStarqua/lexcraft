@@ -180,4 +180,4 @@ Child docs:
 - `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS
 - `server/AGENTS.md` — temporary demo rooms server (Bun HTTP + WebSocket, plan R2): config, rooms service, rules adapter `room-engine.ts`, tests. Removable with the rooms feature
 - `src/features/rooms/AGENTS.md` — temporary demo rooms client (plan R3): Rooms, Lobby, online Play, connection hook, viewer adapter, fake transport. Removable with the rooms feature
-- `src/core/rooms/` — temporary demo rooms core (plan R1). Not created yet; covered by `src/core/AGENTS.md` until it gets its own doc. Removable with the rooms feature
+- `src/core/rooms/` — temporary demo rooms core (plan R1); covered by `src/core/AGENTS.md`, no own doc. Removable with the rooms feature
