@@ -10,7 +10,9 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "dictionaries": "bun scripts/fetch-dictionaries.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "rooms:dev": "LEXCRAFT_DEV=1 bun --watch server/main.ts",
+    "rooms:build": "bun build server/main.ts --target=bun --outfile=dist/rooms/main.js"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",

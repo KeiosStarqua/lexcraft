@@ -176,5 +176,5 @@ Child docs:
 - `src/AGENTS.md` — app source: layers, feature layout, Phaser boundary
 - `src/core/AGENTS.md` — plain TypeScript rules engine (via `src/AGENTS.md`)
 - `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS
-- `server/` — temporary demo rooms server (Bun; plan R2). Not created yet; its `AGENTS.md` is added with the folder and indexed here. Removable with the rooms feature
+- `server/AGENTS.md` — temporary demo rooms server (Bun HTTP + WebSocket, plan R2): config, rooms service, rules adapter `room-engine.ts`, tests. Removable with the rooms feature
 - `src/core/rooms/` — temporary demo rooms core (plan R1). Not created yet; covered by `src/core/AGENTS.md` until it gets its own doc. Removable with the rooms feature
