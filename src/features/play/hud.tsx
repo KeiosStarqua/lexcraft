@@ -4,13 +4,21 @@ import type { GameState } from '@/core'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 
+interface ScoreBarProps {
+  game: GameState
+  /** Online rooms: connection dot per player index (`false` = offline). Omitted for local play. */
+  presence?: readonly boolean[] | undefined
+  /** Online rooms: where the leave button goes. Defaults to Home. */
+  leave?: { to: '/' | '/rooms'; label: string } | undefined
+}
+
 /** Top bar: leave link, player scores (current player highlighted) and bag size. */
-export function ScoreBar({ game }: { game: GameState }) {
+export function ScoreBar({ game, presence, leave }: ScoreBarProps) {
   const finished = game.status === 'finished'
   return (
     <header className="flex items-start gap-2 bg-background/90 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <Button asChild variant="secondary" size="icon">
-        <Link to="/" aria-label="Leave game">
+        <Link to={leave?.to ?? '/'} aria-label={leave?.label ?? 'Leave game'}>
           <ArrowLeft aria-hidden size={20} />
         </Link>
       </Button>
@@ -29,10 +37,17 @@ export function ScoreBar({ game }: { game: GameState }) {
                   : 'border-border bg-card/80 text-muted-foreground',
               )}
             >
+              {presence ? (
+                <span
+                  aria-hidden
+                  className={cn('size-2 shrink-0 rounded-full', presence[index] === false ? 'bg-muted-foreground/50' : 'bg-emerald-500')}
+                />
+              ) : null}
               <span className="max-w-28 truncate">{player.name}</span>
               <span className="tabular-nums" aria-label={`${player.score} points`}>
                 {player.score}
               </span>
+              {presence?.[index] === false ? <span className="sr-only">(offline)</span> : null}
               {current ? <span className="sr-only">(current turn)</span> : null}
               {winner ? <span className="sr-only">(winner)</span> : null}
             </li>
@@ -49,7 +64,8 @@ export function ScoreBar({ game }: { game: GameState }) {
 interface StatusLineProps {
   error: string | null
   lastMove: string | null
-  notice?: string | undefined
+  /** One banner, or several (online rooms: reconnecting, whose turn it is ...). */
+  notice?: string | readonly string[] | undefined
 }
 
 /**
@@ -58,13 +74,19 @@ interface StatusLineProps {
  */
 export function StatusLine({ error, lastMove, notice }: StatusLineProps) {
   const text = error ?? lastMove
+  const notices = typeof notice === 'string' ? [notice] : (notice ?? [])
   return (
     <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2 pr-16">
-      {notice ? (
-        <p className="rounded-lg border border-border bg-card/90 px-3 py-2 text-sm text-muted-foreground">
-          {notice}
-        </p>
-      ) : null}
+      {notices
+        .filter((line) => line !== '')
+        .map((line) => (
+          <p
+            key={line}
+            className="rounded-lg border border-border bg-card/90 px-3 py-2 text-sm text-muted-foreground"
+          >
+            {line}
+          </p>
+        ))}
       <p
         role="status"
         aria-live="polite"

@@ -1,0 +1,33 @@
+# src/features/rooms
+
+## Purpose
+
+Client of the temporary demo rooms (Beer House pilot; plan R3, `docs/plans/2026-10-27-demo-room-join.md`, `DESIGN.md` "Temporary demo rooms"): Rooms list/create (S1), Lobby (S2), online Play (S3), Over (S4). Removable as a unit (plan 12.3). It adds no game rule: the server (`server/`) is authoritative and this code only stages a turn, sends it and renders the next `RoomView`.
+
+## Ownership
+
+- `rooms-page.tsx` (S1: venue/table chip, nickname + "no personal data" line, polled open-room list, Create with language and seats, "Have a code?", Rejoin), `room-page.tsx` (`/rooms/$code`: nickname gate for invite links, session, lobby/play/closed/failed screens), `lobby.tsx` (S2), `online-game.tsx` (S3/S4 on the shared Phaser board, plus the Q3 "End game" bar), `rooms-layout.tsx` (`/rooms` shows S1 or its child route)
+- `room-client.ts` (framework-free connection: join with stored token, heartbeat, backoff reconnect, probe, busy/error state), `use-room-connection.ts` (React hook; reconnects on `online` and when the tab is visible), `transport.ts` (`RoomTransport` seam + same-origin WebSocket), `fake-transport.ts` (in-memory room server on the R1 core; tests and offline UI only, not imported by shipped code), `server-frame.ts`, `backoff.ts`
+- `viewer-session.ts` (pure viewer adapter: `RoomView` to `PlaySession`/`GameState`, `onlineReducer` staging, Q3 `awayPlayers`), `commit.ts` (staged turn to `place`/`exchange`/`pass`), `storage.ts` (`lexcraft.rooms.*` keys: nickname, token per code, last room, per-tab join intent), `labels.ts`, `search-schema.ts` (`venue`, `table`; invalid labels are dropped), `api.ts` (`GET`/`POST /api/rooms`)
+
+## Local Contracts
+
+- Wire types, limits and `viewFor` come from `@/core` (`src/core/rooms`, frozen); do not change them here. Server frames are parsed by `server-frame.ts` (core parses client frames only).
+- The client never applies a move. `play`, `exchange` and `pass` are not dispatched to `sessionReducer` online; `commit.ts` builds the message and the server `error` is the authority (shown in `StatusLine`). Staging cases are reused unchanged and only run on the viewer's turn.
+- `viewer-session.ts` must never put another seat's rack or bag letters in the adapted game (the bag is blank placeholders); a test pins it.
+- Presentational reuse from `features/play` (`ScoreBar`, `StatusLine`, `RackPanel`, `GameOverPanel`, `sessionReducer`) goes through optional props only; `/play` must render and behave as before (`session.test.ts` unmodified).
+- Seat tokens are secret: only in `localStorage` under `lexcraft.rooms.token.<code>`, never logged or put in a URL.
+- Rooms need a connection and say so; local play, New Game and the editor stay offline. UI follows the root rules (44 px targets, labelled controls, Phosphor only, plain-language errors, no Scrabble wording).
+
+## Work Guidance
+
+- Develop the UI without the server by passing `createFakeRoomServer().transport` to `RoomPage` / `useRoomConnection`; with the server run `bun run rooms:dev` and `bun run dev` (Vite proxies `/api`, websockets included, to `127.0.0.1:3021`).
+- Rooms-server behaviour (limits, origins, expiry) belongs to `server/`, not here.
+
+## Verification
+
+- `bun test src/features/rooms` (pure helpers, viewer adapter, commit mapping, reconnect/backoff/heartbeat and full games against the fake room server), plus `bun run typecheck` and `bun run build`.
+
+## Child DOX Index
+
+No child docs.

@@ -4,7 +4,11 @@ import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  server: { port: 3000 },
+  server: {
+    port: 3000,
+    // Temporary demo rooms: same-origin /api (HTTP + WebSocket) to the rooms server (`bun run rooms:dev`).
+    proxy: { '/api': { target: 'http://127.0.0.1:3021', ws: true } },
+  },
   resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),

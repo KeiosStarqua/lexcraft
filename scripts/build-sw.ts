@@ -1,7 +1,8 @@
 /**
  * Generates dist/client/sw.js (Workbox) after `vite build`: precaches the
  * whole static client build so the app shell works offline. The app is an SPA
- * (TanStack Start SPA mode), so every navigation falls back to _shell.html.
+ * (TanStack Start SPA mode), so every navigation falls back to _shell.html,
+ * except `/api/*` (rooms server).
  */
 import { generateSW } from 'workbox-build'
 
@@ -13,6 +14,8 @@ const { count, size, warnings } = await generateSW({
   maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
   swDest: 'dist/client/sw.js',
   navigateFallback: '/_shell.html',
+  // The rooms API (/api/*) is never the app shell and never cached (temporary demo rooms).
+  navigateFallbackDenylist: [/^\/api\//],
   cleanupOutdatedCaches: true,
   clientsClaim: true,
   skipWaiting: true,

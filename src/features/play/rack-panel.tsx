@@ -10,10 +10,16 @@ interface RackPanelProps {
   session: PlaySession
   dispatch: (action: PlayAction) => void
   onShuffle: () => void
+  /** Online rooms: not the viewer's turn (or a move is in flight); letters and turn buttons are inert. */
+  disabled?: boolean | undefined
+  /** Online rooms: replaces the player-name heading and section label ("Your turn"). */
+  label?: string | undefined
+  /** Online rooms: replaces the "Tap letters, then tap board cells." line. */
+  hint?: string | undefined
 }
 
 /** Current player's rack and the turn buttons: Play, Recall, Exchange, Pass, Shuffle. */
-export function RackPanel({ session, dispatch, onShuffle }: RackPanelProps) {
+export function RackPanel({ session, dispatch, onShuffle, disabled = false, label, hint }: RackPanelProps) {
   const { game, draft } = session
   const player = game.players[game.currentPlayerIndex]
   const tiles = rackTiles(session)
@@ -30,13 +36,13 @@ export function RackPanel({ session, dispatch, onShuffle }: RackPanelProps) {
 
   return (
     <section
-      aria-label={`${player?.name ?? 'Player'}'s turn`}
+      aria-label={label ?? `${player?.name ?? 'Player'}'s turn`}
       className="flex flex-col gap-2 bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
       <h2 className="text-sm font-medium">
-        {player?.name}
+        {label ?? player?.name}
         <span className="ml-2 font-normal text-muted-foreground">
-          Tap letters, then tap board cells.
+          {hint ?? 'Tap letters, then tap board cells.'}
         </span>
       </h2>
 
@@ -47,7 +53,7 @@ export function RackPanel({ session, dispatch, onShuffle }: RackPanelProps) {
               type="button"
               aria-pressed={tile.state === 'selected'}
               aria-label={`Letter ${tile.letter}${tile.state === 'placed' ? ', on the board' : ''}`}
-              disabled={tile.state === 'placed'}
+              disabled={disabled || tile.state === 'placed'}
               onClick={() => dispatch({ type: 'toggle-tile', rackIndex: tile.rackIndex })}
               className={cn(
                 'relative flex h-11 w-full min-w-0 items-center justify-center rounded-lg border-2 text-xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
@@ -69,13 +75,13 @@ export function RackPanel({ session, dispatch, onShuffle }: RackPanelProps) {
       </ul>
 
       <div className="flex flex-wrap gap-2">
-        <Button className="min-w-0 flex-1" disabled={!hasPending} onClick={() => dispatch({ type: 'play' })}>
+        <Button className="min-w-0 flex-1" disabled={disabled || !hasPending} onClick={() => dispatch({ type: 'play' })}>
           Play
         </Button>
         <Button
           variant="secondary"
           className="min-w-0 flex-1"
-          disabled={!hasPending && draft.selected.length === 0}
+          disabled={disabled || (!hasPending && draft.selected.length === 0)}
           onClick={() => dispatch({ type: 'recall' })}
         >
           Recall
@@ -83,7 +89,7 @@ export function RackPanel({ session, dispatch, onShuffle }: RackPanelProps) {
         <Button
           variant="secondary"
           className="min-w-0 flex-1"
-          disabled={!canExchange}
+          disabled={disabled || !canExchange}
           title={canExchange ? undefined : 'Select rack letters (and recall any on the board) to exchange'}
           onClick={() => dispatch({ type: 'exchange' })}
         >
@@ -92,6 +98,7 @@ export function RackPanel({ session, dispatch, onShuffle }: RackPanelProps) {
         <Button
           variant={passArmed ? 'default' : 'secondary'}
           className="min-w-0 flex-1"
+          disabled={disabled}
           onClick={() => {
             if (!passArmed) {
               setPassArmed(true)

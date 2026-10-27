@@ -33,8 +33,14 @@ export function HandoffOverlay({
   )
 }
 
+interface GameOverPanelProps {
+  game: GameState
+  /** Online rooms: the only way out is back to the Rooms screen (of this venue and table). */
+  exit?: { label: string; venue?: string | undefined; table?: string | undefined } | undefined
+}
+
 /** Replaces the rack panel when the game is over: winner(s) and the way out. */
-export function GameOverPanel({ game }: { game: GameState }) {
+export function GameOverPanel({ game, exit }: GameOverPanelProps) {
   const winners = game.players.filter((player) => game.winners.includes(player.id))
   const names = winners.map((player) => player.name).join(' and ')
   const headline =
@@ -49,14 +55,22 @@ export function GameOverPanel({ game }: { game: GameState }) {
       className="flex flex-col gap-3 bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
       <h2 className="text-lg font-semibold">Game over. {headline}</h2>
-      <div className="flex gap-2">
-        <Button asChild className="flex-1">
-          <Link to="/new-game">New game</Link>
+      {exit ? (
+        <Button asChild>
+          <Link to="/rooms" search={{ venue: exit.venue, table: exit.table }}>
+            {exit.label}
+          </Link>
         </Button>
-        <Button asChild variant="secondary" className="flex-1">
-          <Link to="/">Home</Link>
-        </Button>
-      </div>
+      ) : (
+        <div className="flex gap-2">
+          <Button asChild className="flex-1">
+            <Link to="/new-game">New game</Link>
+          </Button>
+          <Button asChild variant="secondary" className="flex-1">
+            <Link to="/">Home</Link>
+          </Button>
+        </div>
+      )}
     </section>
   )
 }

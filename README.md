@@ -8,7 +8,7 @@ AI opponents/variants are planned for later and are not part of the first versio
 
 ## Status
 
-Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. `/play` is a working local pass-and-play game (staged tiles on a Phaser board, rack, place/exchange/pass, scores, pass-the-device screen, game over). A board editor is in place (`/editor`: paint cells, resize 5–25, undo/redo, download/open Board JSON v1, copy a share link, play the board). The demo scope is locked in `DESIGN.md`. No AI in the demo. Online multiplayer is out of scope except a **temporary demo rooms** path (create/join a room from two phones, for the Beer House pilot; locked in `DESIGN.md`, planned in `docs/plans/2026-10-27-demo-room-join.md`, not built yet).
+Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. `/play` is a working local pass-and-play game (staged tiles on a Phaser board, rack, place/exchange/pass, scores, pass-the-device screen, game over). A board editor is in place (`/editor`: paint cells, resize 5–25, undo/redo, download/open Board JSON v1, copy a share link, play the board). The demo scope is locked in `DESIGN.md`. No AI in the demo. Online multiplayer is out of scope except a **temporary demo rooms** path (create/join a room from two phones, for the Beer House pilot; locked in `DESIGN.md`, planned in `docs/plans/2026-10-27-demo-room-join.md`; the core, server and client (`/rooms`) are built, deploy and the live two-phone test are still to do).
 
 ## Stack
 
@@ -42,7 +42,7 @@ The service worker is only registered in production builds, so test offline beha
 ## Layout
 
 - `src/core` — plain TypeScript rules engine (board, cell types, dictionary contract, tiles/bag, game actions and scoring)
-- `src/features` — feature modules (home, game-setup, play, board-editor, settings)
+- `src/features` — feature modules (home, game-setup, play, board-editor, settings, rooms)
 - `src/shared` — shared UI, utilities, PWA helpers, dictionary loading (`dictionaries/`), the Phaser board and its React hook (`board/`)
 - `public/dictionaries` — committed en/vi word lists and `NOTICE.txt` (licenses)
 - `src/routes` — TanStack Router file routes (thin; they render feature pages)

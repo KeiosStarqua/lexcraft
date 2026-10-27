@@ -1,4 +1,4 @@
-import { GearSix, GridFour, Play } from '@phosphor-icons/react'
+import { GearSix, GridFour, Play, UsersThree } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/shared/ui/button'
 
@@ -15,6 +15,12 @@ export function HomePage() {
           <Link to="/new-game">
             <Play aria-hidden weight="fill" size={20} />
             New game
+          </Link>
+        </Button>
+        <Button asChild size="lg" variant="secondary">
+          <Link to="/rooms">
+            <UsersThree aria-hidden size={20} />
+            Play online with a friend
           </Link>
         </Button>
         <Button asChild size="lg" variant="secondary">
