@@ -1,45 +1,65 @@
 import type { CellTypeDefinition, CellTypeId } from './cell-type'
 
-/** Id of the base cell type every new board is filled with. */
 export const PLAIN_CELL_ID: CellTypeId = 'plain'
+export const BLOCKED_CELL_ID: CellTypeId = 'blocked'
+export const START_CELL_ID: CellTypeId = 'start'
+export const LETTER_2_CELL_ID: CellTypeId = 'letter-2'
+export const LETTER_3_CELL_ID: CellTypeId = 'letter-3'
+export const WORD_2_CELL_ID: CellTypeId = 'word-2'
+export const WORD_3_CELL_ID: CellTypeId = 'word-3'
 
 export const PLAIN_CELL: CellTypeDefinition = {
   id: PLAIN_CELL_ID,
   label: 'Plain',
-  description: 'An ordinary cell with no special effect.',
+  description: 'An empty ordinary cell with no special effect.',
   color: '#e7e5e4',
   effects: [],
-  sample: false,
 }
 
-/**
- * Sample special cells for the editor stub. Placeholders only: not the final
- * catalog and not a multiplier table (both Open in DESIGN.md).
- */
-export const SAMPLE_CELL_TYPES: readonly CellTypeDefinition[] = [
+/** DESIGN.md (Locked): the default cell catalog. */
+export const DEFAULT_CELL_TYPES: readonly CellTypeDefinition[] = [
+  PLAIN_CELL,
   {
-    id: 'sample-blocked',
+    id: BLOCKED_CELL_ID,
     label: 'Blocked',
-    description: 'Sample: a cell that cannot hold a letter.',
+    description: 'Cannot hold a letter.',
     color: '#44403c',
     effects: [{ kind: 'blocked' }],
-    sample: true,
   },
   {
-    id: 'sample-multiplier-2',
-    label: 'Multiplier ×2',
-    description: 'Sample: a cell with a ×2 multiplier effect.',
+    id: START_CELL_ID,
+    label: 'Start',
+    description: 'The first play must cover a start cell.',
+    color: '#fde68a',
+    effects: [{ kind: 'start' }],
+  },
+  {
+    id: LETTER_2_CELL_ID,
+    label: 'Letter ×2',
+    description: 'A newly placed letter counts double in each word it is in.',
     color: '#7dd3fc',
-    effects: [{ kind: 'multiplier', factor: 2 }],
-    sample: true,
+    effects: [{ kind: 'letter-multiplier', factor: 2 }],
   },
   {
-    id: 'sample-multiplier-3',
-    label: 'Multiplier ×3',
-    description: 'Sample: a cell with a ×3 multiplier effect.',
+    id: LETTER_3_CELL_ID,
+    label: 'Letter ×3',
+    description: 'A newly placed letter counts triple in each word it is in.',
+    color: '#3b82f6',
+    effects: [{ kind: 'letter-multiplier', factor: 3 }],
+  },
+  {
+    id: WORD_2_CELL_ID,
+    label: 'Word ×2',
+    description: 'Each word containing a newly placed letter here is doubled.',
     color: '#fda4af',
-    effects: [{ kind: 'multiplier', factor: 3 }],
-    sample: true,
+    effects: [{ kind: 'word-multiplier', factor: 2 }],
+  },
+  {
+    id: WORD_3_CELL_ID,
+    label: 'Word ×3',
+    description: 'Each word containing a newly placed letter here is tripled.',
+    color: '#ef4444',
+    effects: [{ kind: 'word-multiplier', factor: 3 }],
   },
 ]
 
@@ -70,7 +90,7 @@ export class CellTypeRegistry {
 }
 
 export function createDefaultCellTypeRegistry(): CellTypeRegistry {
-  const registry = new CellTypeRegistry().register(PLAIN_CELL)
-  for (const type of SAMPLE_CELL_TYPES) registry.register(type)
+  const registry = new CellTypeRegistry()
+  for (const type of DEFAULT_CELL_TYPES) registry.register(type)
   return registry
 }

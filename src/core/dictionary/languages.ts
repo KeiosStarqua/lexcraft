@@ -1,6 +1,6 @@
 /**
- * Language stubs. Real word lists, sources, formats and licensing are Open
- * (DESIGN.md); this only lets the UI offer a language choice.
+ * Languages the UI can list. Real word lists (F2), sources and licensing are
+ * Open (DESIGN.md). Only `DEMO_LANGUAGES` have letter tables for the bag.
  */
 export type LanguageCode = string
 
@@ -22,4 +22,11 @@ export const DEFAULT_LANGUAGE: LanguageCode = 'en'
 
 export function isLanguageCode(code: string): boolean {
   return LANGUAGES.some((language) => language.code === code)
+}
+
+/** DESIGN.md (Locked): bag and dictionary support in the demo is en + vi. */
+export const DEMO_LANGUAGES: readonly LanguageCode[] = ['en', 'vi']
+
+export function isDemoLanguage(code: string): boolean {
+  return DEMO_LANGUAGES.includes(code)
 }

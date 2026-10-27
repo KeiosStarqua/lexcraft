@@ -1,2 +1,6 @@
+export * from './actions'
+export type { ActionError, ActionErrorCode, Placement, PlayAnalysis } from './place'
+export { analyzePlacement } from './place'
+export * from './score'
 export * from './setup'
 export * from './state'
