@@ -7,7 +7,8 @@ import { generateSW } from 'workbox-build'
 
 const { count, size, warnings } = await generateSW({
   globDirectory: 'dist/client',
-  globPatterns: ['**/*.{html,js,css,svg,png,webmanifest,woff2}'],
+  globPatterns: ['**/*.{html,js,css,svg,png,webmanifest,woff2,txt}'],
+  // `txt` precaches the offline word lists (public/dictionaries, ~1.9 MB for en).
   // Phaser is ~1.2 MB minified; raise the 2 MiB default for headroom.
   maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
   swDest: 'dist/client/sw.js',

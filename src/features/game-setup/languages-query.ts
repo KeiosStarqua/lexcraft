@@ -1,13 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
-import { LANGUAGES, type LanguageInfo } from '@/core'
+import { isDemoLanguage, LANGUAGES, type LanguageInfo } from '@/core'
 
 /**
- * Stub for loading the available dictionary languages. It is async on purpose
- * so the real source (bundled or downloaded word lists, Open in DESIGN.md) can
- * replace it without touching callers.
+ * Languages offered on New Game: only those with a real word list (en, vi).
+ * Async so a downloaded language pack could replace it without touching callers.
  */
 async function fetchLanguages(): Promise<readonly LanguageInfo[]> {
-  return LANGUAGES
+  return LANGUAGES.filter((language) => isDemoLanguage(language.code))
 }
 
 export const languagesQueryOptions = queryOptions({

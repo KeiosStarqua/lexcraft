@@ -1,10 +1,10 @@
 import { Check } from '@phosphor-icons/react'
 import { useForm } from '@tanstack/react-form'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { defaultPlayerName, MAX_PLAYERS, MIN_PLAYERS } from '@/core'
 import { cn } from '@/shared/lib/cn'
-import { Badge } from '@/shared/ui/badge'
+import { gameDictionaryQueryOptions } from '@/shared/dictionaries'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
@@ -17,15 +17,18 @@ const PLAYER_COUNTS = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, 
 
 export function NewGamePage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: languages } = useSuspenseQuery(languagesQueryOptions)
 
   const form = useForm({
     defaultValues: defaultSetupValues,
     validators: { onChange: setupSchema },
-    onSubmit: ({ value }) => {
+    onSubmit: async ({ value }) => {
       const names = value.playerNames
         .slice(0, value.playerCount)
         .map((name, index) => name.trim() || defaultPlayerName(index))
+      // Load (and cache) the word lists before leaving setup.
+      await queryClient.ensureQueryData(gameDictionaryQueryOptions(value.languages))
       return navigate({ to: '/play', search: { names, languages: value.languages } })
     },
   })
@@ -89,7 +92,7 @@ export function NewGamePage() {
         <Card>
           <CardTitle id="languages-heading">Language</CardTitle>
           <CardDescription>
-            Pick one or more dictionaries. Word lists are not bundled yet; this is a placeholder.
+            Pick one or more. A word counts if it is in any chosen language. Word lists work offline.
           </CardDescription>
           <form.Field name="languages">
             {(field) => (
@@ -126,13 +129,12 @@ export function NewGamePage() {
               </>
             )}
           </form.Field>
-          <Badge className="self-start">Stub: dictionaries coming</Badge>
         </Card>
 
-        <form.Subscribe selector={(state) => state.canSubmit}>
-          {(canSubmit) => (
-            <Button type="submit" size="lg" disabled={!canSubmit}>
-              Start game
+        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
+          {([canSubmit, isSubmitting]) => (
+            <Button type="submit" size="lg" disabled={!canSubmit || isSubmitting}>
+              {isSubmitting ? 'Loading word lists…' : 'Start game'}
             </Button>
           )}
         </form.Subscribe>

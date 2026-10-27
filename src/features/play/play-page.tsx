@@ -1,13 +1,8 @@
 import { getRouteApi } from '@tanstack/react-router'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import {
-  createDefaultBoard,
-  createDefaultCellTypeRegistry,
-  createGame,
-  createStubDictionary,
-  DEFAULT_LANGUAGE,
-  isDemoLanguage,
-} from '@/core'
+import { createDefaultBoard, createDefaultCellTypeRegistry, createGame } from '@/core'
+import { gameDictionaryQueryOptions } from '@/shared/dictionaries'
 import { Hud } from './hud'
 import { toBoardView } from './phaser/board-view'
 import { useBoardGame } from './use-board-game'
@@ -17,26 +12,30 @@ const route = getRouteApi('/play')
 export function PlayPage() {
   const { names, languages } = route.useSearch()
 
+  // The route loader has already loaded the word lists into the query cache.
+  const { data: game } = useSuspenseQuery(gameDictionaryQueryOptions(languages))
+
   const state = useMemo(
-    () => {
-      // Only en + vi have letters in the demo; the real play UI comes later.
-      const playable = languages.filter(isDemoLanguage)
-      return createGame(
+    () =>
+      createGame(
         {
           players: names.map((name) => ({ name })),
-          languages: playable.length > 0 ? playable : [DEFAULT_LANGUAGE],
+          languages,
           board: createDefaultBoard(),
         },
-        { dictionary: createStubDictionary() },
-      )
-    },
-    [names, languages],
+        { dictionary: game.dictionary },
+      ),
+    [names, languages, game.dictionary],
   )
   const view = useMemo(
     () => toBoardView(state.board, createDefaultCellTypeRegistry()),
     [state.board],
   )
   const { containerRef, controls } = useBoardGame(view)
+  const notice =
+    game.failed.length > 0
+      ? `Word list unavailable for ${game.failed.join(', ')}: any word is accepted.`
+      : undefined
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-board-background">
@@ -47,7 +46,7 @@ export function PlayPage() {
         tabIndex={0}
         className="absolute inset-0 touch-none outline-none [&>canvas]:block"
       />
-      <Hud state={state} controls={controls} />
+      <Hud state={state} controls={controls} notice={notice} />
     </main>
   )
 }

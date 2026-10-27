@@ -8,10 +8,12 @@ import type { BoardControls } from './use-board-game'
 interface HudProps {
   state: GameState
   controls: BoardControls
+  /** Shown instead of the stub text, e.g. when a word list failed to load. */
+  notice?: string | undefined
 }
 
 /** Stub HUD laid over the board. Scores stay 0 until scoring rules exist. */
-export function Hud({ state, controls }: HudProps) {
+export function Hud({ state, controls, notice }: HudProps) {
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <header className="flex items-start gap-2">
@@ -41,7 +43,7 @@ export function Hud({ state, controls }: HudProps) {
 
       <footer className="flex items-end justify-between gap-2">
         <p className="pointer-events-auto rounded-lg border border-border bg-card/90 px-3 py-2 text-sm text-muted-foreground">
-          Letters and moves: not designed yet
+          {notice ?? 'Letters and moves: not designed yet'}
         </p>
         <div role="group" aria-label="Board view" className="pointer-events-auto flex flex-col gap-2">
           <Button variant="secondary" size="icon" aria-label="Zoom in" onClick={controls.zoomIn}>
