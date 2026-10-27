@@ -132,15 +132,39 @@ Letter frequency tables (copies in the bag):
 
 - Mobile web / PWA first; desktop browsers must work too.
 - The demo is an offline-capable PWA hostable on the web.
-- No online multiplayer in the demo.
+- No online multiplayer in the demo, except the temporary demo rooms (see "Temporary demo rooms").
 
 ### Out of scope for the demo
 
 - AI opponents or AI variants (planned later).
 - Native mobile or desktop apps.
 - Scrabble clones or Scrabble rules.
-- Accounts and matchmaking.
-- Online multiplayer.
+- Accounts and matchmaking (except the temporary demo rooms, which have no accounts and list open rooms per venue only).
+- Online multiplayer, except the temporary demo rooms.
+
+## Temporary demo rooms
+
+Locked by Keios on 2026-10-27. Plan: `docs/plans/2026-10-27-demo-room-join.md`.
+
+- **Allowed:** online rooms (create, pick, join; two to four phones, one shared board, private racks) are allowed for the **Beer House pilot**. This is an explicit exception to the demo's "no online multiplayer" and "no matchmaking" lines; it applies to the rooms path only.
+- **Temporary:** a thin path to get real phones into one real game on the live site. It is built so it can be deleted (one core module `src/core/rooms/`, one `server/` folder, one feature folder, one deploy stack, one Caddy block). Removal checklist: plan section 12.3. When it is removed, delete this section and the matching "except the temporary demo rooms" notes.
+- **Rules unchanged:** rooms run the unchanged Lexcraft rules from this file (letters, racks, place/exchange/pass, scoring, game end, dictionaries). The server is authoritative and calls the same core engine. Nothing in rooms adds, changes or replaces a rule; Lexcraft stays not Scrabble.
+- **Everything else stays as locked:** AI opponents, accounts, payments and rewards, native apps, multi-mode rule packs and every other Locked decision above are unchanged. Local pass-and-play and the offline PWA keep working without the rooms server.
+- **Room administration** (not Lexcraft rules): see Q3 and Q4 below.
+
+### Locked answers (Q1–Q7)
+
+All locked by Keios on 2026-10-27.
+
+| # | Topic | Locked |
+| --- | --- | --- |
+| Q1 | Build order against multi-mode Unit A | Rooms are built **before** multi-mode Unit A; Unit A rebases onto them. |
+| Q2 | Beer House room defaults | **vi-first** (Vietnamese is the default language, en stays selectable) and a **15×15** board. |
+| Q3 | Abandoned game | No turn timer. After a player has been disconnected for **5 minutes**, the other player(s) may **End game**, which closes the room with **no winner** recorded. |
+| Q4 | Seats | Default **2**, maximum **4** (the host chooses). Online minimum is 2. |
+| Q5 | Printable QR images | **One pinned devDependency** (a QR SVG generator) is allowed, for the table QR kit only. |
+| Q6 | Stack name and port | `lexcraft-rooms` on port **3021** is acceptable (R4 re-checks that the port is free). |
+| Q7 | Guest-facing notices | Show the **venue/table chip** and a **nickname-only line** (no personal data is collected, only a nickname). |
 
 ## Technical direction
 
@@ -160,7 +184,7 @@ Letter frequency tables (copies in the bag):
 
 ### Open
 
-- Backend (the demo is offline-first; link sharing needs none, so a backend is only relevant for community features).
+- Backend beyond the temporary demo rooms server (the demo is offline-first; link sharing needs none, so a backend is otherwise only relevant for community features).
 - Persistence mechanism for saved games (IndexedDB or localStorage later); not needed by the rules engine. The editor draft already uses localStorage (see Board editor).
 - Saved library of several named boards (the demo keeps one draft plus files and links).
 

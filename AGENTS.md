@@ -88,6 +88,7 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 - Do not add dependencies unless the task needs them.
 - Do not add a git remote, push, or commit unless the user asks.
 - AI opponents/variants are planned later; do not build them in the demo.
+- Online rooms are a **temporary demo path** for the Beer House pilot (Keios, 2026-10-27; see `DESIGN.md` "Temporary demo rooms" and `docs/plans/2026-10-27-demo-room-join.md`). It uses the unchanged Lexcraft rules and stays removable. Build it only through the plan's work units (R0–R6); other online multiplayer, accounts, AI and variants are still later.
 
 ### Deploy
 
@@ -164,6 +165,7 @@ Root-level docs and files owned by this file:
 - `README.md` — project overview, run/build instructions
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
 - `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`)
+- `docs/plans/` — dated implementation plans (`2026-10-27-multi-mode-rule-packs.md`, `2026-10-27-demo-room-join.md`); plans only, no code; a plan's decisions live in `DESIGN.md` once locked
 - `deploy.sh`, `.dockerignore` — deploy entry point (wraps `opfa-deploy`; canonical call `./deploy.sh -y`) and image build context filter
 - `docs/deploy.md` — deploy shape and runbook for OpfaOS (`lexcraft.openfarmgroup.com`)
 - `.cursor/rules/LOOP.mdc` — loop engineering rules installed by sync-loop (do not edit by hand)
@@ -174,3 +176,5 @@ Child docs:
 - `src/AGENTS.md` — app source: layers, feature layout, Phaser boundary
 - `src/core/AGENTS.md` — plain TypeScript rules engine (via `src/AGENTS.md`)
 - `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS
+- `server/` — temporary demo rooms server (Bun; plan R2). Not created yet; its `AGENTS.md` is added with the folder and indexed here. Removable with the rooms feature
+- `src/core/rooms/` — temporary demo rooms core (plan R1). Not created yet; covered by `src/core/AGENTS.md` until it gets its own doc. Removable with the rooms feature

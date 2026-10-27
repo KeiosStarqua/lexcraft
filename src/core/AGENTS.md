@@ -11,6 +11,7 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 - `dictionary/` — `Dictionary` contract, normalization, stub and union dictionaries, language list (`DEMO_LANGUAGES` = en, vi), real word lists (`word-list.ts`: `loadDictionary`, `createLanguageDictionary`, `loadGameDictionary`, `WordListSource` port)
 - `tiles/` — letter frequency tables, bag, seeded `Random`, shuffle
 - `game/` — `GameState`, `createGame`, `placeMove` / `exchangeTiles` / `passTurn`, placement analysis (`place.ts`), scoring (`score.ts`)
+- `rooms/` — **upcoming (plan R1, not created yet)**: pure room model for the temporary demo rooms (Beer House pilot, `DESIGN.md` "Temporary demo rooms"): room commands, per-seat `viewFor`, wire protocol, injected time and `Random`, a `RoomEngine` port in front of the game functions. It uses the unchanged Lexcraft rules, adds none, and is removable as a unit. Plan: `docs/plans/2026-10-27-demo-room-join.md`
 - `__tests__/` — bun tests and shared test helpers
 - `index.ts` — the only public surface; features import from `@/core`
 
