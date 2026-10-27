@@ -92,8 +92,9 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 
 ### Deploy
 
-- After each meaningful change that ships in the PWA (features, fixes under `src/`, `public/`, build config) is committed on main, the owning agent (or the finish step) must redeploy with `./deploy.sh -y`.
-- Skip only when Keios says skip deploy, or the change is docs-only or otherwise leaves `dist/client` unchanged.
+- Auto-deploy is mandatory. After any meaningful change that ships (under `src/`, `public/`, `server/`, `deploy/`, build config, or anything else that lands in the PWA `dist/client` or the `lexcraft-rooms` image) is committed on main, the owning agent MUST run `./deploy.sh -y` without waiting to be asked.
+- Skip only when Keios says skip deploy, or the change is docs-only or otherwise leaves the shipped artifacts (`dist/client`, the rooms bundle and image) unchanged.
+- Redeploying `lexcraft-rooms` ends live games; `deploy.sh` redeploys it only when its inputs changed (see `docs/deploy.md`).
 - Prerequisites: `opfa-deploy` on `PATH`, Komodo key, SSH alias `opfaos`, `cf` and `jq`. Preview with `./deploy.sh --dry-run`. Details and failure notes: `docs/deploy.md`.
 - Report the deploy result (or why it was skipped) in the closeout.
 
