@@ -1,0 +1,28 @@
+# Komodo stack `lexcraft` on server `opfaos`.
+# Image `lexcraft-web` is built on the operator laptop (linux/arm64) and loaded with
+# `opfa-deploy image ship`; it is never pulled (`pull_policy: never`). Container port 80 is
+# published on 127.0.0.1:3020 only. Caddy on the host terminates TLS for
+# https://lexcraft.openfarmgroup.com (deploy/caddy/lexcraft.caddy). No secrets in this file.
+
+name: lexcraft
+
+services:
+  lexcraft:
+    image: lexcraft-web:latest
+    pull_policy: never
+    container_name: lexcraft
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:3020:80"
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 5s

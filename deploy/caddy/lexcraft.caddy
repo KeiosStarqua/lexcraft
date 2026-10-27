@@ -1,0 +1,6 @@
+# Lexcraft static PWA on 127.0.0.1:3020 (Komodo stack `lexcraft`).
+# Installed to /etc/caddy/sites/lexcraft.caddy on OpfaOS by scripts/install-caddy-site.sh.
+lexcraft.openfarmgroup.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:3020
+}

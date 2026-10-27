@@ -1,0 +1,4 @@
+# Image context is only the static build and the nginx config.
+*
+!dist/client
+!deploy/nginx.conf
