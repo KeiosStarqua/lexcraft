@@ -19,14 +19,28 @@ It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values
 ### Board
 
 - Default size is 15×15.
-- Custom width × height is allowed. Exact min/max limits are **Open**.
+- Custom width × height is allowed: minimum 5×5, maximum 25×25.
 - Pan and zoom are required: 2–3 finger gestures on mobile, mouse/wheel/keyboard equivalents on desktop.
 
 ### Special cells
 
 - A full, configurable cell system, not a fixed set of hard-coded cell types.
 - A board editor ships with the demo. It is complete enough to author, edit, and play custom boards; it is not a stub.
-- The exact catalog of cell types and the multiplier table are **Open** (see below).
+- Cell types are data in a registry. A cell type is a list of effects: `letter-multiplier` (factor), `word-multiplier` (factor), `blocked`, `start`. The editor may define more types beyond the default catalog.
+- Default catalog:
+
+| Id | Meaning |
+| --- | --- |
+| `plain` | Empty ordinary cell |
+| `blocked` | Cannot hold a letter |
+| `start` | Start cell; the first play must cover one |
+| `letter-2` | Letter multiplier ×2 |
+| `letter-3` | Letter multiplier ×3 |
+| `word-2` | Word multiplier ×2 |
+| `word-3` | Word multiplier ×3 |
+
+- Default board: 15×15, every cell `plain` except the centre cell `(7, 7)`, which is `start`. For other sizes the start cell is `(floor(width/2), floor(height/2))`.
+- A playable board has at least one `start` cell.
 
 ### Players
 
@@ -34,20 +48,61 @@ It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values
 
 ### Dictionary
 
-- Multi-language support.
+- Multi-language support. The demo ships **en** and **vi** (letters and dictionaries); other codes may be listed in the UI but are not playable.
 - The player chooses the language(s) at game start.
-- Dictionary sources, formats, and licensing are **Open**.
+- A word is valid if it appears in **any** of the game's selected language dictionaries (OR).
+- Engine contract: `Dictionary { has(word: string): boolean }`, case-insensitive. `en` words normalize to uppercase A–Z; `vi` words normalize to NFC with locale casefold. `createGame` takes the dictionary as an injected option; `createStubDictionary()` (any alphabetic word of 2+ letters) is for tests and the placeholder UI; `createUnionDictionary` ORs several.
+- Vietnamese tiles are the 29 toneless letters (A Ă Â B C D Đ E Ê G H I K L M N O Ô Ơ P Q R S T U Ư V X Y). Tone marks are not tiles, so the engine submits toneless words and a vi dictionary must match tone-insensitively (`stripTones` helps).
+- Word lists themselves (sources, formats, licensing, size) arrive in F2 and are still **Open**.
+
+### Letters and turns
+
+- Letters have **no per-letter point values**.
+- One shared **letter bag**, drawn by per-language frequency tables (below; in code: `src/core/tiles/letter-tables.ts`). With several languages selected, the tables are summed. The bag is shuffled at game start.
+- Each player has a **rack of 7** letters. After a successful place, the rack is refilled from the bag to 7 (or until the bag is empty).
+- A turn is exactly one of:
+  - **place** letters on the board,
+  - **exchange** one or more rack letters with the bag (needs at least as many letters in the bag as are swapped; new letters are drawn before the old ones go back),
+  - **pass**.
+- Place rules:
+  - New letters form one contiguous straight line (one row or one column); existing board letters may fill gaps in the line.
+  - Every newly formed word (the main word plus any cross words, length 2+) must be valid in the game's dictionary (OR across languages). A play that forms no word of 2+ letters is illegal.
+  - The first play must cover a `start` cell. Every later play must touch (orthogonally) at least one already-filled cell.
+  - Letters cannot go on `blocked` cells or overwrite a different letter. A placement on a cell already holding the *same* letter is allowed: it is reused and spends no rack tile.
+  - Letters placed must come from the player's rack.
+- Players are 1–4; turns rotate in order.
+
+Letter frequency tables (copies in the bag):
+
+- **en** (104): E13 T9 A8 O8 I7 N7 S6 H6 R6 D4 L4 C3 U3 M2 W2 F2 G2 Y2 P2 B2 V1 K1 J1 X1 Q1 Z1
+- **vi** (100): A9 Ă2 Â2 B2 C5 D3 Đ3 E4 Ê2 G4 H6 I6 K2 L3 M3 N9 O5 Ô3 Ơ2 P1 Q1 R2 S2 T6 U5 Ư2 V2 X1 Y3
 
 ### Scoring and game end
 
-- Score comes from word length plus cell multipliers.
-- The game ends when no legal plays remain or tiles are exhausted. The highest score wins.
-- What "tiles" are in Lexcraft (supply, draw, rack) is **Open**. It must be defined here as Lexcraft's own mechanic, not copied from Scrabble.
+- Score for a place is the sum of the scores of every newly formed word. Exact formula, as implemented (`src/core/game/score.ts`):
+  - `letterTotal = (number of letters in the word) + Σ (N − 1)` over tiles **newly placed this turn** that sit on a `letter-N` cell in that word;
+  - `wordScore = letterTotal × Π M` over tiles **newly placed this turn** that sit on a `word-M` cell in that word;
+  - existing board letters count 1 and never reapply their cell's multipliers.
+  - A new tile belongs to every word it is in (main word and cross word), so its multipliers apply in each of them.
+  - A cell with several effects multiplies them (letter factors together, word factors together).
+- Highest total score wins; tied top scores share the win.
+- The game ends when either:
+  - every player has passed in a row (pass streak equals the player count; a solo game ends on the first pass), or
+  - after a place, the player's rack is empty and the bag is empty.
+- A place or an exchange resets the pass streak. There are no leftover-rack penalties.
 
 ### Boards: save and share
 
-- Boards are saved and shared as JSON, either as a file or as a link.
-- The JSON schema and versioning are **Open**.
+- Boards are saved and shared as JSON, either as a file or as a link (file and link UI come later, F5).
+- Board JSON **v1**:
+
+```json
+{ "version": 1, "width": 15, "height": 15, "cells": ["plain", "..."] }
+```
+
+  - `cells` is row-major, length `width * height`; each entry is a known cell type id. Unknown ids, bad sizes (outside 5–25), wrong lengths and unknown versions are rejected on load.
+  - v1 stores built-in registry ids only; custom cell type definitions are not part of v1.
+  - Core API: `serializeBoard(board)` and `parseBoard(input)` (JSON string or value; returns `{ ok, board }` or `{ ok: false, error }`).
 
 ### Platform and delivery
 
@@ -71,6 +126,8 @@ It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values
 - **Game board rendering:** Phaser 3, used for the board (rendering, pan/zoom, input, animation).
 - **App UI and data:** TanStack (Router for navigation, Query for async state, others only if needed) for menus, settings, and board editor screens.
 - **Separation:** the rules engine is plain TypeScript, independent of Phaser and the UI. It holds game state, move validation, and scoring, so it can be tested alone and reused later (e.g. by AI).
+- **Engine API:** `createGame(setup, { dictionary, cellTypes?, random? })` returns an immutable `GameState` (board, letters grid, bag, racks, scores, current player, status, pass streak, winners). `placeMove`, `exchangeTiles` and `passTurn` return `{ ok: true, state }` or `{ ok: false, error }` and never mutate.
+- **Test runner:** `bun:test` (`bun test`), tests in `src/core/__tests__`.
 - **Platform:** mobile web / PWA first.
 - **Package manager:** bun.
 - **Framework and bundler:** TanStack Start in SPA mode (static client build, no SSR) on Vite. UI is Tailwind CSS plus shadcn/ui-style components, with Phosphor Icons.
@@ -79,13 +136,9 @@ It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values
 
 ### Open
 
-- Test runner.
 - Backend (the demo is offline-first; whether any backend is needed at all, e.g. for link sharing, is undecided).
-- Exact multiplier table and cell-type catalog.
-- Dictionary sources and storage (bundled vs downloaded, size budget for offline use).
-- Board JSON schema and size limits.
-- Tile supply and turn structure details.
-- Persistence mechanism for saved games and boards (e.g. IndexedDB).
+- Dictionary sources and storage (bundled vs downloaded, size budget for offline use) — F2.
+- Persistence mechanism for saved games and boards (IndexedDB or localStorage later); not needed by the rules engine.
 
 ## Later (not in the demo)
 

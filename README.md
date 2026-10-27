@@ -8,7 +8,7 @@ AI opponents/variants are planned for later and are not part of the first versio
 
 ## Status
 
-Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with sample types, and the offline PWA shell are in place. Game logic (tiles, move validation, scoring, end of game), dictionaries, a working board editor, and JSON board save/share are not built yet. The demo scope is locked in `DESIGN.md`. No online multiplayer or AI in the demo.
+Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Real dictionaries (en, vi), play UI wiring, a working board editor, and board file/link share are not built yet. The demo scope is locked in `DESIGN.md`. No online multiplayer or AI in the demo.
 
 ## Stack
 
@@ -29,6 +29,7 @@ bun run dev        # dev server on http://localhost:3000
 bun run build      # production build into dist/client, plus the service worker
 bun run preview    # serve the production build locally (try the PWA / offline mode here)
 bun run typecheck  # tsc --noEmit
+bun test           # core rules engine tests (bun:test)
 ```
 
 The service worker is only registered in production builds, so test offline behavior with `build` + `preview`.
@@ -39,7 +40,7 @@ The service worker is only registered in production builds, so test offline beha
 
 ## Layout
 
-- `src/core` — plain TypeScript game model (board, cell types, setup, state)
+- `src/core` — plain TypeScript rules engine (board, cell types, dictionary contract, tiles/bag, game actions and scoring)
 - `src/features` — feature modules (home, game-setup, play, board-editor, settings)
 - `src/shared` — shared UI, utilities, PWA helpers
 - `src/routes` — TanStack Router file routes (thin; they render feature pages)

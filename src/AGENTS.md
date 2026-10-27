@@ -6,7 +6,7 @@ Source of the Lexcraft demo app (TanStack Start in SPA mode, React, Phaser 3).
 
 ## Ownership
 
-- `core/` — plain TypeScript game model: board, cell type registry, dictionary languages, game setup and state
+- `core/` — plain TypeScript rules engine; see `core/AGENTS.md`
 - `features/<name>/` — feature modules (home, game-setup, play, board-editor, settings); public surface via `index.ts`
 - `shared/` — UI primitives (`ui/`), utilities (`lib/`), PWA helpers (`pwa/`)
 - `routes/` — TanStack Router file routes; thin, they only wire a feature page, loader, and search schema
@@ -16,7 +16,8 @@ Source of the Lexcraft demo app (TanStack Start in SPA mode, React, Phaser 3).
 
 - Dependencies point inward: `routes` → `features` → `core`/`shared`. `shared` never imports `features`; `core` never imports React, Phaser, TanStack, or browser APIs.
 - Phaser code lives only in `features/play/phaser/` and is loaded with dynamic `import()` from a hook, so it never runs during prerender. React talks to it through the `BoardGameHandle` interface; Phaser receives a `BoardView` (sizes, colours), never rules.
-- Cell types are data in `core/cells` (`CellTypeRegistry`). Sample types are marked `sample: true` and are placeholders, not the catalog or a multiplier table (Open in `DESIGN.md`).
+- Cell types are data in `core/cells` (`CellTypeRegistry`); the default catalog is locked in `DESIGN.md`.
+- UI uses `createGame` with an injected dictionary (stub until F2); only en and vi are playable.
 - Game setup travels to `/play` as validated URL search params (`playSearchSchema`).
 - Icons: Phosphor only. shadcn components added via CLI must be switched to Phosphor icons.
 - Pinch/drag/wheel/keyboard pan and zoom is implemented in `features/play/phaser/camera-controller.ts`; keep touch targets at least 44px.
@@ -25,12 +26,14 @@ Source of the Lexcraft demo app (TanStack Start in SPA mode, React, Phaser 3).
 
 - Use the `@/` alias for imports from `src`.
 - Do not add game rules that `DESIGN.md` leaves Open.
+- Rules changes go in `core/` (and `DESIGN.md`), never in features.
 
 ## Verification
 
 - `bun run typecheck` must pass.
+- `bun test` must pass (core tests).
 - `bun run build` must succeed; test PWA/offline with `bun run preview`.
 
 ## Child DOX Index
 
-No child docs.
+- `core/AGENTS.md` — rules engine contracts and module layout

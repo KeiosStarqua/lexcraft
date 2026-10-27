@@ -99,6 +99,7 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 ### Stack preferences
 
 - Package manager is **bun** (`bun install`, `bun run <script>`); commit `bun.lock`.
+- Test runner is **bun:test** (`bun test`).
 - TypeScript (strict mode when a project is set up).
 - Phaser 3 for the game board where a game renderer is useful.
 - TanStack (Router, Query, etc.) for app UI and data, only where needed.
@@ -164,4 +165,5 @@ Root-level docs and files owned by this file:
 Child docs:
 
 - `src/AGENTS.md` — app source: layers, feature layout, Phaser boundary
+- `src/core/AGENTS.md` — plain TypeScript rules engine (via `src/AGENTS.md`)
 - `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS

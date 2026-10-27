@@ -1,0 +1,36 @@
+# src/core
+
+## Purpose
+
+Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN.md`; this code implements them exactly.
+
+## Ownership
+
+- `board/` — `Board`, size limits (5–25), `createDefaultBoard`, board JSON v1 (`serializeBoard`, `parseBoard`)
+- `cells/` — cell effects (`letter-multiplier`, `word-multiplier`, `blocked`, `start`) and `CellTypeRegistry` with the locked default catalog
+- `dictionary/` — `Dictionary` contract, normalization, stub and union dictionaries, language list (`DEMO_LANGUAGES` = en, vi)
+- `tiles/` — letter frequency tables, bag, seeded `Random`, shuffle
+- `game/` — `GameState`, `createGame`, `placeMove` / `exchangeTiles` / `passTurn`, placement analysis (`place.ts`), scoring (`score.ts`)
+- `__tests__/` — bun tests and shared test helpers
+- `index.ts` — the only public surface; features import from `@/core`
+
+## Local Contracts
+
+- No React, Phaser, TanStack, DOM, or other browser/framework imports. `Math.random` is only the default for an injected `Random`.
+- State is immutable. Actions return `{ ok: true, state }` or `{ ok: false, error }` and never throw for illegal moves; `createGame` and `createBoard` throw on invalid setup.
+- Word validity comes only from the injected `Dictionary`; cell behaviour only from the injected `CellTypeRegistry`.
+- Letters carry no point values. Do not add Scrabble tile values, bag counts, or premium-square scoring.
+- A change to a rule, table, or scoring formula must update `DESIGN.md` in the same change.
+
+## Work Guidance
+
+- Add a cell effect by extending `CellEffect` and the helpers in `cells/cell-type.ts`, not by special-casing ids.
+- Add a language by adding a frequency table in `tiles/letter-tables.ts` and listing it in `DEMO_LANGUAGES`.
+
+## Verification
+
+- `bun test` and `bun run typecheck`.
+
+## Child DOX Index
+
+No child docs.
