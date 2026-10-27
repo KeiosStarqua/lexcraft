@@ -105,7 +105,7 @@ Letter frequency tables (copies in the bag):
 
 ### Boards: save and share
 
-- Boards are saved and shared as JSON, either as a file or as a link (file and link UI come later, F5).
+- Boards are saved and shared as JSON, either as a file or as a link. Both are in the board editor (see "Board editor" below).
 - Board JSON **v1**:
 
 ```json
@@ -115,6 +115,18 @@ Letter frequency tables (copies in the bag):
   - `cells` is row-major, length `width * height`; each entry is a known cell type id. Unknown ids, bad sizes (outside 5–25), wrong lengths and unknown versions are rejected on load.
   - v1 stores built-in registry ids only; custom cell type definitions are not part of v1.
   - Core API: `serializeBoard(board)` and `parseBoard(input)` (JSON string or value; returns `{ ok, board }` or `{ ok: false, error }`).
+  - The JSON does not require a start cell (a board in progress can be saved); playing one does.
+
+#### Board editor (Locked for the demo)
+
+- Route `/editor`. Tap a cell to paint it with the selected cell type of the default catalog; drag pans and pinch/wheel zooms (same Phaser board as the game). Painting is tap-only, no drag-painting. Keyboard users can pan and zoom but cannot paint cells yet.
+- Resize 5–25 per side. Cells keep their (x, y) with the top-left corner fixed: growing adds plain cells right and bottom, shrinking crops. If the board had a start cell and the crop removed all of them, the new centre `(floor(w/2), floor(h/2))` becomes `start`. A board without a start cell stays without one.
+- Clear resets to plain with a centre start at the same size. Undo/redo (100 steps) cover paint, resize, clear, and opening a file or link.
+- A playable board has at least one start cell (more than one is allowed). **Play this board** is disabled without one; **Add centre start** fixes it. Saving and sharing are allowed without a start cell.
+- The edited board is kept in `localStorage` (`lexcraft.editor.draft`, Board JSON v1) and restored on the next visit.
+- **File:** download `lexcraft-board-<W>x<H>.json` (Board JSON v1, one row per line); open a `.json` file through `parseBoard` (files over 256 KB are refused).
+- **Link:** `/editor#board=<payload>`. The hash is never sent to a server, so links work on any static host and offline. Opening one loads the board in the editor (undo brings back the previous board) and removes the hash. The payload is `encodeBoardShare` (`src/core/board/board-share.ts`): bytes `[1, width, height, ...cells]` where each cell is a 3-bit index into the default catalog order (plain, blocked, start, letter-2, letter-3, word-2, word-3; this order is part of the format), written MSB first and padded with zero bits, as unpadded base64url. At most 318 characters (25×25), so URL length is not a practical limit. Like JSON v1, built-in catalog ids only.
+- **Play:** the editor opens `/new-game?board=<payload>`. New Game shows the board instead of the size picker (players and language as usual; a link with a bad or start-less board shows an error and the size picker). Start goes to `/play?...&board=<payload>`, so the play URL alone restores the game setup, the custom board included; `width`/`height` are then ignored. A bad `board` on `/play` shows "Cannot start the game".
 
 ### Platform and delivery
 
@@ -148,8 +160,9 @@ Letter frequency tables (copies in the bag):
 
 ### Open
 
-- Backend (the demo is offline-first; whether any backend is needed at all, e.g. for link sharing, is undecided).
-- Persistence mechanism for saved games and boards (IndexedDB or localStorage later); not needed by the rules engine.
+- Backend (the demo is offline-first; link sharing needs none, so a backend is only relevant for community features).
+- Persistence mechanism for saved games (IndexedDB or localStorage later); not needed by the rules engine. The editor draft already uses localStorage (see Board editor).
+- Saved library of several named boards (the demo keeps one draft plus files and links).
 
 ## Later (not in the demo)
 

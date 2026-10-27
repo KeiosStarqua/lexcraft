@@ -6,7 +6,7 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 
 ## Ownership
 
-- `board/` — `Board`, size limits (5–25), `createDefaultBoard`, board JSON v1 (`serializeBoard`, `parseBoard`)
+- `board/` — `Board`, size limits (5–25), `createDefaultBoard`, board JSON v1 (`serializeBoard`, `parseBoard`), editing helpers (`resizeBoard`, `clearBoard`, `ensureStartCell`, `hasStartCell`), compact share payload (`encodeBoardShare`, `decodeBoardShare`, `decodePlayableBoardShare`; format in `DESIGN.md`)
 - `cells/` — cell effects (`letter-multiplier`, `word-multiplier`, `blocked`, `start`) and `CellTypeRegistry` with the locked default catalog
 - `dictionary/` — `Dictionary` contract, normalization, stub and union dictionaries, language list (`DEMO_LANGUAGES` = en, vi), real word lists (`word-list.ts`: `loadDictionary`, `createLanguageDictionary`, `loadGameDictionary`, `WordListSource` port)
 - `tiles/` — letter frequency tables, bag, seeded `Random`, shuffle
@@ -21,7 +21,7 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 - Word validity comes only from the injected `Dictionary`; cell behaviour only from the injected `CellTypeRegistry`.
 - Letters carry no point values. Do not add Scrabble tile values, bag counts, or premium-square scoring.
 - Word lists come in through the `WordListSource` port; core never fetches or reads files. Lookup keys always go through `normalizeWord` / `stripTones` (no second normalization). Tests use `createStubDictionary` when they need permissive acceptance and the committed lists (`readWordListFile` in `__tests__/helpers.ts`) for dictionary behaviour.
-- A change to a rule, table, or scoring formula must update `DESIGN.md` in the same change.
+- A change to a rule, table, or scoring formula must update `DESIGN.md` in the same change. The share payload indexes `DEFAULT_CELL_TYPES` in order, so reordering or inserting catalog entries breaks existing links (a test pins the order); append only, and revise the payload version if the bit width must grow past 8 types.
 
 ## Work Guidance
 

@@ -8,7 +8,7 @@ AI opponents/variants are planned for later and are not part of the first versio
 
 ## Status
 
-Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. `/play` is a working local pass-and-play game (staged tiles on a Phaser board, rack, place/exchange/pass, scores, pass-the-device screen, game over). A working board editor and board file/link share are not built yet. The demo scope is locked in `DESIGN.md`. No online multiplayer or AI in the demo.
+Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. `/play` is a working local pass-and-play game (staged tiles on a Phaser board, rack, place/exchange/pass, scores, pass-the-device screen, game over). A board editor is in place (`/editor`: paint cells, resize 5–25, undo/redo, download/open Board JSON v1, copy a share link, play the board). The demo scope is locked in `DESIGN.md`. No online multiplayer or AI in the demo.
 
 ## Stack
 
@@ -33,7 +33,7 @@ bun test           # core rules engine tests (bun:test)
 bun run dictionaries  # regenerate public/dictionaries (needs network; output is committed)
 ```
 
-The service worker is only registered in production builds, so test offline behavior with `build` + `preview`.
+The service worker is only registered in production builds, so test offline behavior with `build` + `preview`. Known: `vite preview` does not rewrite deep links such as `/editor#board=...` to the SPA shell (open `/` and navigate, or use `bun run dev`); production nginx does rewrite them.
 
 ## Hosting
 
@@ -43,7 +43,7 @@ The service worker is only registered in production builds, so test offline beha
 
 - `src/core` — plain TypeScript rules engine (board, cell types, dictionary contract, tiles/bag, game actions and scoring)
 - `src/features` — feature modules (home, game-setup, play, board-editor, settings)
-- `src/shared` — shared UI, utilities, PWA helpers, dictionary loading (`dictionaries/`)
+- `src/shared` — shared UI, utilities, PWA helpers, dictionary loading (`dictionaries/`), the Phaser board and its React hook (`board/`)
 - `public/dictionaries` — committed en/vi word lists and `NOTICE.txt` (licenses)
 - `src/routes` — TanStack Router file routes (thin; they render feature pages)
 - `deploy/`, `deploy.sh`, `docs/deploy.md` — OpfaOS deploy (nginx image, Komodo stack, Caddy site)
