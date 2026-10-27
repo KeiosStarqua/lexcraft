@@ -11,7 +11,12 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 - `dictionary/` — `Dictionary` contract, normalization, stub and union dictionaries, language list (`DEMO_LANGUAGES` = en, vi), real word lists (`word-list.ts`: `loadDictionary`, `createLanguageDictionary`, `loadGameDictionary`, `WordListSource` port)
 - `tiles/` — letter frequency tables, bag, seeded `Random`, shuffle
 - `game/` — `GameState`, `createGame`, `placeMove` / `exchangeTiles` / `passTurn`, placement analysis (`place.ts`), scoring (`score.ts`)
-- `rooms/` — **upcoming (plan R1, not created yet)**: pure room model for the temporary demo rooms (Beer House pilot, `DESIGN.md` "Temporary demo rooms"): room commands, per-seat `viewFor`, wire protocol, injected time and `Random`, a `RoomEngine` port in front of the game functions. It uses the unchanged Lexcraft rules, adds none, and is removable as a unit. Plan: `docs/plans/2026-10-27-demo-room-join.md`
+- `rooms/` — temporary demo rooms (plan R1; Beer House pilot, `DESIGN.md` "Temporary demo rooms"). Pure and removable as a unit; it uses the unchanged Lexcraft rules and adds none. Plan: `docs/plans/2026-10-27-demo-room-join.md`
+  - `types.ts` (`Room`, `RoomPlayer`, `RoomConfig`, `RoomView`, `RoomListing`, `RoomError`, the `RoomEngine` port), `constants.ts` (limits, defaults, timeouts), `code.ts` (room code, token, id helpers), `nickname.ts`
+  - `commands.ts` — `createRoom`, `joinRoom`, `leaveRoom`, `startRoom`, `submitMove`, `setConnected`, `endAbandoned` / `canEndGame` (Q3), `expireRooms`
+  - `view.ts` — `viewFor` (the only thing that leaves the server per seat), `toListing` / `listOpenRooms`
+  - `protocol.ts` — wire protocol v1 (`parseClientMessage`, `serialize`, `errorMessage`); frozen once R1 merges, changes go through the conductor
+  - `stub-engine.ts` — `createStubRoomEngine` (real core functions with the stub dictionary) for tests and offline UI; the real adapter is the server's `room-engine.ts` (R2)
 - `__tests__/` — bun tests and shared test helpers
 - `index.ts` — the only public surface; features import from `@/core`
 
@@ -22,6 +27,7 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 - Word validity comes only from the injected `Dictionary`; cell behaviour only from the injected `CellTypeRegistry`.
 - Letters carry no point values. Do not add Scrabble tile values, bag counts, or premium-square scoring.
 - Word lists come in through the `WordListSource` port; core never fetches or reads files. Lookup keys always go through `normalizeWord` / `stripTones` (no second normalization). Tests use `createStubDictionary` when they need permissive acceptance and the committed lists (`readWordListFile` in `__tests__/helpers.ts`) for dictionary behaviour.
+- `rooms/` rules: commands are immutable and return `{ ok, room }` or `{ ok: false, error }` (never throw); time (`now`) and randomness (`Random`) are injected, and production tokens need a CSPRNG-backed `Random`. Moves reach the rules only through the `RoomEngine` port. Opponent racks, the bag letters and tokens must never appear in a `RoomView` (tests pin this); build snapshots only with `viewFor`. Room administration (expiry, Q3 End game, seats) is not a Lexcraft rule; do not add game rules here.
 - A change to a rule, table, or scoring formula must update `DESIGN.md` in the same change. The share payload indexes `DEFAULT_CELL_TYPES` in order, so reordering or inserting catalog entries breaks existing links (a test pins the order); append only, and revise the payload version if the bit width must grow past 8 types.
 
 ## Work Guidance
