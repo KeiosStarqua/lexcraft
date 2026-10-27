@@ -164,10 +164,11 @@ Root-level docs and files owned by this file:
 
 - `README.md` — project overview, run/build instructions
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
-- `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`)
+- `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`; `scripts/table-qr.ts` makes the git-ignored `qr/*.svg` table QR codes with the one devDependency `qrcode-generator`, see `docs/venue-qr.md`)
 - `docs/plans/` — dated implementation plans (`2026-10-27-multi-mode-rule-packs.md`, `2026-10-27-demo-room-join.md`); plans only, no code; a plan's decisions live in `DESIGN.md` once locked
 - `deploy.sh`, `.dockerignore` — deploy entry point (wraps `opfa-deploy`; canonical call `./deploy.sh -y`) and image build context filter
 - `docs/deploy.md` — deploy shape and runbook for OpfaOS (`lexcraft.openfarmgroup.com`)
+- `docs/venue-qr.md` — how to make and print table QR codes for venues (temporary demo rooms, plan R5)
 - `.cursor/rules/LOOP.mdc` — loop engineering rules installed by sync-loop (do not edit by hand)
 - `.cursor/loop.jsonc` — loop tracker metadata (placeholders until Keios sets a project)
 

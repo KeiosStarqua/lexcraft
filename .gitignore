@@ -45,3 +45,6 @@ Desktop.ini
 *.swp
 *.swo
 *~
+
+# Generated table QR images (scripts/table-qr.ts)
+qr/
