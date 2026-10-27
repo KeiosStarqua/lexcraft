@@ -1,6 +1,14 @@
-# Lexcraft static PWA on 127.0.0.1:3020 (Komodo stack `lexcraft`).
+# Lexcraft on lexcraft.openfarmgroup.com (Komodo stacks `lexcraft` and `lexcraft-rooms`).
+#   /api/*  -> 127.0.0.1:3021  temporary demo rooms server (HTTP + WebSocket upgrade)
+#   others  -> 127.0.0.1:3020  static PWA (nginx)
 # Installed to /etc/caddy/sites/lexcraft.caddy on OpfaOS by scripts/install-caddy-site.sh.
+# Rollback of the rooms feature: remove the `handle /api/*` block and reinstall.
 lexcraft.openfarmgroup.com {
 	encode gzip
-	reverse_proxy 127.0.0.1:3020
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3021
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3020
+	}
 }

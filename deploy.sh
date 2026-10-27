@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy Lexcraft through the operator CLI (`opfa-deploy`, Komodo stack `lexcraft` on OpfaOS).
+# Deploy Lexcraft through the operator CLI (`opfa-deploy`, Komodo stacks `lexcraft-rooms` and `lexcraft` on OpfaOS).
 # This file only declares Lexcraft's parameters; build, image ship, Komodo and health live in
 # `opfa-deploy` and scripts/komodo-deploy.sh. Requires `opfa-deploy` on PATH, installed from opfa-aws-manage:
 #   pnpm --dir tools/opfa-deploy install-local
@@ -13,11 +13,13 @@ usage() {
   cat <<'USAGE'
 Usage: ./deploy.sh [--dry-run] [-y]
 
-Builds the PWA and a linux/arm64 nginx image on this machine, loads it on OpfaOS, deploys Komodo
-stack `lexcraft` (127.0.0.1:3020), ensures the Cloudflare DNS record and the Caddy site, then
-polls https://lexcraft.openfarmgroup.com/healthz.
+Builds the PWA and the rooms server bundle plus linux/arm64 images on this machine, loads them on
+OpfaOS, deploys Komodo stack `lexcraft-rooms` (127.0.0.1:3021, only when its inputs changed; see
+LEXCRAFT_ROOMS in scripts/komodo-deploy.sh) and then stack `lexcraft` (127.0.0.1:3020), ensures the
+Cloudflare DNS record and the Caddy site (/api/* -> rooms, rest -> PWA), then polls
+https://lexcraft.openfarmgroup.com/healthz.
 
-  --dry-run   Run `opfa-deploy plan` (prints the command, deploys nothing)
+  --dry-run   Print the plan for both stacks and run `opfa-deploy plan` (deploys nothing)
   -y, --yes   Skip the dirty-tree confirmation
 
 Standing rule: after a meaningful change that ships in the PWA is committed on main, redeploy
@@ -48,6 +50,7 @@ if ! command -v opfa-deploy >/dev/null 2>&1; then
 fi
 
 if [[ "$DRY_RUN" == "1" ]]; then
+  bash "$ROOT/scripts/komodo-deploy.sh" --plan
   exec opfa-deploy plan lexcraft --repo "$ROOT" -- bash scripts/komodo-deploy.sh
 fi
 

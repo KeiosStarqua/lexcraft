@@ -1,0 +1,5 @@
+# Image context for deploy/rooms.Dockerfile: only the server bundle and the word lists.
+# BuildKit uses this file instead of the root .dockerignore for this Dockerfile.
+*
+!dist/rooms/main.js
+!public/dictionaries

@@ -1,0 +1,38 @@
+# Komodo stack `lexcraft-rooms` on server `opfaos`: temporary demo rooms server (removable; see
+# docs/plans/2026-10-27-demo-room-join.md section 12.3).
+# Image `lexcraft-rooms` is built on the operator laptop (linux/arm64) and loaded with
+# `opfa-deploy image ship`; it is never pulled (`pull_policy: never`). Container port 3021 is
+# published on 127.0.0.1:3021 only. Caddy routes https://lexcraft.openfarmgroup.com/api/* to it
+# (deploy/caddy/lexcraft.caddy). Rooms live in memory: redeploying this stack ends live games.
+# No secrets in this file.
+
+name: lexcraft-rooms
+
+services:
+  lexcraft-rooms:
+    image: lexcraft-rooms:latest
+    pull_policy: never
+    container_name: lexcraft-rooms
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:3021:3021"
+    environment:
+      PORT: "3021"
+      HOST: "0.0.0.0"
+      ALLOWED_ORIGINS: "https://lexcraft.openfarmgroup.com"
+      DICTIONARY_DIR: "/app/dictionaries"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3021/api/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
