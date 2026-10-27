@@ -1,6 +1,6 @@
 # Plan: temporary demo "Room": create / pick / join, two phones, one board
 
-Status: plan only. No product code is written by this document.
+Status: done (R0–R6 built and deployed 2026-10-27). Live test run on emulated phones only; the real-phone remainder is listed in "R6 results" at the end of this file.
 Date: 2026-10-27. Owner: Keios. Baseline: `main` at `bc6cdad` (k-init `fda852d`).
 
 ## 1. Decisions and goals
@@ -469,3 +469,35 @@ Delete `server/`, `src/core/rooms/`, `src/features/rooms/`, `src/routes/rooms*.t
 ## 15. DOX note
 
 This file lives under `docs/plans/`. This commit changes only this file; the root `AGENTS.md` Child DOX Index gains the `docs/plans/` line, plus `server/` and `src/core/rooms/` lines, when R0 and the units that create those folders land. R6 marks this plan done or deletes stale parts at closeout and removes the plan together with the feature if the feature is removed.
+
+## R6 results (2026-10-27, Asia/Saigon)
+
+Deploy: `./deploy.sh -y` at 21:41 (both stacks, `lexcraft-rooms:r-095586c08a62`, PWA `lexcraft-web`), then again at 21:56 after a service-worker fix (`e9a3ea8`; rooms image unchanged, so live games stayed up). Checked from outside: `/healthz` and `/api/healthz` → `ok`; `/` and `/play` → 200 `text/html`; `/api/rooms?venue=beer-house` → `[]`; `3020` and `3021` time out from the internet (not public).
+
+Test rig: two isolated Chromium contexts (separate profiles, touch + mobile emulation, 390×844, DPR 2) driven by Playwright from one Linux laptop on one home network, against `https://lexcraft.openfarmgroup.com`. **Not real phones:** no iOS/Android, no mobile-data vs Wi-Fi split, no real lock screen, no install-to-home-screen, no real camera QR scan (the QR is the same URL, opened directly). Those rows are marked "emulated" or "not run" below and remain for Keios.
+
+| § | Item | Result | Note |
+| --- | --- | --- | --- |
+| 9.1.1 | `/healthz`, `/api/healthz` → `ok` | pass | 21:41, curl |
+| 9.1.2 | `/api/rooms?venue=beer-house` → `[]` | pass | 21:41, curl |
+| 9.1.3 | wss with foreign Origin refused; site Origin + unknown code → `room-not-found` | pass | 21:42, Bun client: foreign Origin → HTTP 403 (close 1002); site Origin → 101, `error room-not-found`, close 4003. Cloudflare passes the WebSocket upgrade. |
+| 9.2.1–9.2.8, 9.2.10 | Happy path: chip and empty list, create, list and join, lobby and Start only for host, start, private racks, valid word, crossing word, exchange, passes to game over | pass | 21:48 (room `4YBJ`), also 21:47 and 21:46; the update reached the other phone in about 0.12–0.15 s |
+| 9.2.9 | Invalid word | pass | "Not in the dictionary: ALIBITV" on the player's phone only, the other phone unchanged |
+| 9.2.11 | Hand calculation | pass | First word scores its length (start cell has no multiplier); crossing word scored 6 for a 6-letter word; both phones show the same totals and the same winner |
+| 9.3 Reload | Reload mid-game | pass | same seat, rack and board, no new join (22:08) |
+| 9.3 Offline blip 10 s, 40 s | Real TCP drop through a local proxy (the CDP "offline" switch does not close an open WebSocket, so it was not used) | pass | "Reconnecting…" on the dropped phone, "<name> is reconnecting…" on the other; recovered about 6 s after the network returned (backoff); the next move arrived; no lost move (22:05–22:06) |
+| 9.3 Lock screen 60 s | CDP page freeze | emulated | page resumed and stayed seated; the server did not mark it away, so this is not a real lock-screen test |
+| 9.3 Close and reopen | New tab on `/rooms` | pass | "Your game is waiting / Rejoin room" offered and worked (22:08) |
+| 9.3 Wrong turn / double tap | Two clicks on Play; acting on the other's turn | pass | one move accepted; letters, Play and Pass disabled off-turn |
+| 9.3 Full / stale code | Third phone on a started room, unknown code, finished room | pass | "This game has already started"; "Room ZZZZ was not found"; finished code → "not found" |
+| 9.3 Different table | `table=T08` | pass | sees the T07 room (same venue) labelled T07; a different venue does not list it. Same-table-first sorting has unit tests only |
+| 9.3 Language vi | vi room | pass | toneless syllables `COT`, `ĐOEN` accepted identically on both phones |
+| 9.3 PWA | SW control, `/api/healthz` not HTML, offline `/rooms` and `/play` | pass (emulated) | after the fix below; "update the app" from an older installed version not run |
+| 9.3 No regression | `/play`, `/editor` | pass | load and render |
+
+Findings:
+
+- **Fixed** (`e9a3ea8`): the service worker was never registered in production, because it waited for a `load` event that had already fired when the root route's effect ran. Offline mode and the PWA install path depended on it.
+- **Observed, by design:** more than 5 room creations in 10 minutes from one address returns 429 and the screen says "Too many rooms created from this device. Try again in a few minutes." At a venue behind one NAT, create bursts could hit this; raise the limit before the pilot if tables share a Wi-Fi.
+- **Open for Keios:** the OpfaOS port claim for `3021` in `opfa-aws-manage/resources/ec2.md` (see `docs/deploy.md`, "Port claim note"). Real two-phone run (Android on mobile data and iPhone on venue Wi-Fi), QR scan with the stock camera, real lock screen, airplane mode and PWA install/update.
+
