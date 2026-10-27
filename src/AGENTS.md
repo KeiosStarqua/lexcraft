@@ -18,9 +18,10 @@ Source of the Lexcraft demo app (TanStack Start in SPA mode, React, Phaser 3).
 - Phaser code lives only in `features/play/phaser/` and is loaded with dynamic `import()` from a hook, so it never runs during prerender. React talks to it through the `BoardGameHandle` interface; Phaser receives a `BoardView` (sizes, colours), never rules.
 - Cell types are data in `core/cells` (`CellTypeRegistry`); the default catalog is locked in `DESIGN.md`.
 - UI uses `createGame` with the dictionary from `loadGameDictionary` (real en/vi word lists from `public/dictionaries`, loaded in the `/play` loader and on New Game); only en and vi are playable and New Game lists only those.
+- `/play` is local pass-and-play. `features/play/session.ts` is a pure reducer (`sessionReducer`) that holds the engine `GameState` plus UI staging (selected rack slots, pending tiles, messages, hand-off flag) and only calls `placeMove` / `exchangeTiles` / `passTurn`; it has no rules of its own. Phaser gets `BoardView` (static cells and marks) once and `BoardTiles` (letters + pending) on every change, and reports cell taps back through `onCellTap`.
 - Game setup travels to `/play` as validated URL search params (`playSearchSchema`).
 - Icons: Phosphor only. shadcn components added via CLI must be switched to Phosphor icons.
-- Pinch/drag/wheel/keyboard pan and zoom is implemented in `features/play/phaser/camera-controller.ts`; keep touch targets at least 44px.
+- Pinch/drag/wheel/keyboard pan and zoom is implemented in `features/play/phaser/camera-controller.ts`; keep touch targets at least 44px. Phaser `Text` resolution must be set in the style config, not `setResolution` (that leaves the frame scaled wrongly).
 
 ## Work Guidance
 

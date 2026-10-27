@@ -1,20 +1,47 @@
 import Phaser from 'phaser'
-import type { BoardView } from './board-view'
+import type { BoardTiles, BoardView } from './board-view'
 import { BoardCameraController, CELL_SIZE } from './camera-controller'
 
 export const BOARD_SCENE_KEY = 'board'
 const GRID_LINE_COLOR = 0x78716c
+const FONT_FAMILY = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+/** Text is rasterised at this scale so letters stay sharp at the maximum zoom. */
+const TEXT_RESOLUTION = 3
+const TILE_INSET = 3
 
-/** Draws the board as a flat grid and owns the camera controller. */
+const COMMITTED = { fill: 0xfafaf9, border: 0x57534e, text: '#1c1917' }
+const PENDING = { fill: 0xfde047, border: 0x0284c7, text: '#1c1917' }
+
+/** A finger or mouse press counts as a tap when it barely moves and is short. */
+const TAP_SLOP_PX = 10
+const TAP_MAX_MS = 600
+
+export interface BoardSceneOptions {
+  /** Called with board coordinates when a cell is tapped (not dragged). */
+  onCellTap?: (x: number, y: number) => void
+}
+
+/**
+ * Draws the board: static cells and marks once, letters and staged tiles on
+ * every `setTiles`. Owns the camera controller and cell tap detection.
+ */
 export class BoardScene extends Phaser.Scene {
   controller: BoardCameraController | null = null
+  private tiles: BoardTiles | null = null
+  private ready = false
+  private tileGraphics: Phaser.GameObjects.Graphics | null = null
+  private tileTexts: Phaser.GameObjects.Text[] = []
+  private multiTouch = false
 
-  constructor(private readonly view: BoardView) {
+  constructor(
+    private readonly view: BoardView,
+    private readonly options: BoardSceneOptions = {},
+  ) {
     super(BOARD_SCENE_KEY)
   }
 
   create(): void {
-    const { width, height, fills } = this.view
+    const { width, height, fills, labels } = this.view
     const graphics = this.add.graphics()
 
     fills.forEach((fill, index) => {
@@ -31,11 +58,107 @@ export class BoardScene extends Phaser.Scene {
       graphics.lineBetween(0, row * CELL_SIZE, width * CELL_SIZE, row * CELL_SIZE)
     }
 
+    labels.forEach((label, index) => {
+      if (label === '') return
+      const fill = fills[index] ?? 0xffffff
+      this.add
+        .text(
+          ((index % width) + 0.5) * CELL_SIZE,
+          (Math.floor(index / width) + 0.5) * CELL_SIZE,
+          label,
+          {
+            fontFamily: FONT_FAMILY,
+            fontSize: '15px',
+            fontStyle: 'bold',
+            color: isDark(fill) ? '#fafaf9' : '#292524',
+            // Set in the style (not setResolution) so the frame size follows it.
+            resolution: TEXT_RESOLUTION,
+          },
+        )
+        .setOrigin(0.5)
+    })
+
+    this.tileGraphics = this.add.graphics()
+
     this.controller = new BoardCameraController(this, width, height)
     this.controller.attach()
+    this.input.on('pointerdown', this.onPointerDown)
+    this.input.on('pointerup', this.onPointerUp)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off('pointerdown', this.onPointerDown)
+      this.input.off('pointerup', this.onPointerUp)
       this.controller?.destroy()
       this.controller = null
+      this.ready = false
     })
+
+    this.ready = true
+    this.drawTiles()
   }
+
+  /** Replaces the letters and staged tiles; safe to call before the scene is created. */
+  setTiles(tiles: BoardTiles): void {
+    this.tiles = tiles
+    if (this.ready) this.drawTiles()
+  }
+
+  private drawTiles(): void {
+    const graphics = this.tileGraphics
+    const tiles = this.tiles
+    if (!graphics || !tiles) return
+    graphics.clear()
+    for (const text of this.tileTexts) text.destroy()
+    this.tileTexts = []
+
+    const { width } = this.view
+    const draw = (x: number, y: number, letter: string, style: typeof COMMITTED, border: number) => {
+      const left = x * CELL_SIZE + TILE_INSET
+      const top = y * CELL_SIZE + TILE_INSET
+      const size = CELL_SIZE - TILE_INSET * 2
+      graphics.fillStyle(style.fill, 1).fillRoundedRect(left, top, size, size, 5)
+      graphics.lineStyle(border, style.border, 1).strokeRoundedRect(left, top, size, size, 5)
+      this.tileTexts.push(
+        this.add
+          .text((x + 0.5) * CELL_SIZE, (y + 0.5) * CELL_SIZE, letter, {
+            fontFamily: FONT_FAMILY,
+            fontSize: '28px',
+            fontStyle: 'bold',
+            color: style.text,
+            resolution: TEXT_RESOLUTION,
+          })
+          .setOrigin(0.5),
+      )
+    }
+
+    tiles.letters.forEach((letter, index) => {
+      if (letter !== null) draw(index % width, Math.floor(index / width), letter, COMMITTED, 1)
+    })
+    for (const tile of tiles.pending) draw(tile.x, tile.y, tile.letter, PENDING, 3)
+  }
+
+  private readonly onPointerDown = (): void => {
+    const { pointer1, pointer2 } = this.input
+    if (pointer1.isDown && pointer2.isDown) this.multiTouch = true
+  }
+
+  private readonly onPointerUp = (pointer: Phaser.Input.Pointer): void => {
+    const isTap =
+      !this.multiTouch && pointer.getDistance() < TAP_SLOP_PX && pointer.getDuration() < TAP_MAX_MS
+    const { pointer1, pointer2 } = this.input
+    if (!pointer1.isDown && !pointer2.isDown) this.multiTouch = false
+    if (!isTap) return
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
+    const x = Math.floor(world.x / CELL_SIZE)
+    const y = Math.floor(world.y / CELL_SIZE)
+    if (x < 0 || y < 0 || x >= this.view.width || y >= this.view.height) return
+    this.options.onCellTap?.(x, y)
+  }
+}
+
+/** Rough perceived brightness test, to pick a readable mark colour. */
+function isDark(fill: number): boolean {
+  const r = (fill >> 16) & 0xff
+  const g = (fill >> 8) & 0xff
+  const b = fill & 0xff
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140
 }

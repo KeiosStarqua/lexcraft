@@ -8,7 +8,7 @@ AI opponents/variants are planned for later and are not part of the first versio
 
 ## Status
 
-Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. Play UI wiring, a working board editor, and board file/link share are not built yet. The demo scope is locked in `DESIGN.md`. No online multiplayer or AI in the demo.
+Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. `/play` is a working local pass-and-play game (staged tiles on a Phaser board, rack, place/exchange/pass, scores, pass-the-device screen, game over). A working board editor and board file/link share are not built yet. The demo scope is locked in `DESIGN.md`. No online multiplayer or AI in the demo.
 
 ## Stack
 
