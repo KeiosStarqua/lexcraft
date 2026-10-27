@@ -9,6 +9,7 @@
     "build": "vite build && bun scripts/build-sw.ts",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
+    "dictionaries": "bun scripts/fetch-dictionaries.ts",
     "test": "bun test"
   },
   "dependencies": {
