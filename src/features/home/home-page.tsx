@@ -8,7 +8,7 @@ export function HomePage() {
       <header className="flex flex-col gap-2 text-center">
         <img src="/favicon.svg" alt="" className="mx-auto size-20" />
         <h1 className="text-4xl font-semibold tracking-tight">Lexcraft</h1>
-        <p className="text-muted-foreground">A customizable crossword board game.</p>
+        <p className="text-muted-foreground">A customizable crossword board game. Play the standard board or design, save and share your own.</p>
       </header>
       <nav aria-label="Main" className="flex flex-col gap-3">
         <Button asChild size="lg">

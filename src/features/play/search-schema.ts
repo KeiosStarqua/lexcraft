@@ -6,6 +6,7 @@ import {
   defaultPlayerName,
   MAX_BOARD_SIZE,
   MAX_PLAYERS,
+  MAX_SHARE_PAYLOAD_LENGTH,
   MIN_BOARD_SIZE,
 } from '@/core'
 
@@ -19,6 +20,12 @@ export const playSearchSchema = z.object({
   languages: z.array(z.string()).min(1).default([DEFAULT_LANGUAGE]),
   width: z.number().int().min(MIN_BOARD_SIZE).max(MAX_BOARD_SIZE).default(DEFAULT_BOARD_WIDTH),
   height: z.number().int().min(MIN_BOARD_SIZE).max(MAX_BOARD_SIZE).default(DEFAULT_BOARD_HEIGHT),
+  /**
+   * A custom board as a share payload (`encodeBoardShare`, at most about 320
+   * characters). When present it replaces the default board; `width` and
+   * `height` are then ignored.
+   */
+  board: z.string().max(MAX_SHARE_PAYLOAD_LENGTH).optional(),
 })
 
 export type PlaySearch = z.infer<typeof playSearchSchema>

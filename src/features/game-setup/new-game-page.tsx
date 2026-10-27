@@ -1,18 +1,21 @@
 import { Check } from '@phosphor-icons/react'
 import { useForm } from '@tanstack/react-form'
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { defaultPlayerName, MAX_PLAYERS, MIN_PLAYERS } from '@/core'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import { useMemo } from 'react'
+import { decodePlayableBoardShare, defaultPlayerName, MAX_PLAYERS, MIN_PLAYERS } from '@/core'
 import { cn } from '@/shared/lib/cn'
+import { BoardPreview, BoardSizeField, boardHash } from '@/shared/board'
 import { gameDictionaryQueryOptions } from '@/shared/dictionaries'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { PageShell } from '@/shared/ui/page-shell'
-import { BoardSizeField } from './board-size-field'
 import { languagesQueryOptions } from './languages-query'
 import { defaultSetupValues, setupSchema } from './setup-schema'
+
+const route = getRouteApi('/new-game')
 
 const PLAYER_COUNTS = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i)
 
@@ -20,6 +23,13 @@ export function NewGamePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: languages } = useSuspenseQuery(languagesQueryOptions)
+  // A custom board from the editor replaces the size picker.
+  const { board: boardPayload } = route.useSearch()
+  const custom = useMemo(
+    () => (boardPayload === undefined ? null : decodePlayableBoardShare(boardPayload)),
+    [boardPayload],
+  )
+  const customBoard = custom?.ok ? custom.board : null
 
   const form = useForm({
     defaultValues: defaultSetupValues,
@@ -30,12 +40,25 @@ export function NewGamePage() {
         .map((name, index) => name.trim() || defaultPlayerName(index))
       // Load (and cache) the word lists before leaving setup.
       await queryClient.ensureQueryData(gameDictionaryQueryOptions(value.languages))
-      return navigate({ to: '/play', search: { names, languages: value.languages, width: value.width, height: value.height } })
+      return navigate({
+        to: '/play',
+        search: {
+          names,
+          languages: value.languages,
+          width: customBoard?.width ?? value.width,
+          height: customBoard?.height ?? value.height,
+          ...(customBoard ? { board: boardPayload } : {}),
+        },
+      })
     },
   })
 
   return (
-    <PageShell title="New game" description="Choose who plays, the language(s) and the board size.">
+    <PageShell title="New game" description={
+        customBoard
+          ? 'Choose who plays and the language(s). You are playing your custom board.'
+          : 'Choose who plays, the language(s) and the board size.'
+      }>
       <form
         className="flex flex-col gap-6"
         onSubmit={(event) => {
@@ -132,6 +155,34 @@ export function NewGamePage() {
           </form.Field>
         </Card>
 
+        {customBoard && boardPayload !== undefined ? (
+          <Card>
+            <CardTitle id="board-heading">Custom board</CardTitle>
+            <CardDescription>
+              {customBoard.width}×{customBoard.height} board from the board editor.
+            </CardDescription>
+            <BoardPreview board={customBoard} className="max-w-xs self-center" />
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link to="/editor" hash={boardHash(boardPayload)}>
+                  Edit board
+                </Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link to="/new-game" search={{}}>
+                  Use a standard board
+                </Link>
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <>
+            {custom && !custom.ok ? (
+              <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">
+                The board link cannot be used: {custom.error}. Pick a standard board below or open the board
+                editor.
+              </p>
+            ) : null}
         <Card>
           <CardTitle id="board-heading">Board size</CardTitle>
           <CardDescription>Default 15×15. Width and height can each be 5 to 25.</CardDescription>
@@ -148,6 +199,9 @@ export function NewGamePage() {
             )}
           </form.Subscribe>
         </Card>
+
+          </>
+        )}
 
         <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
           {([canSubmit, isSubmitting]) => (

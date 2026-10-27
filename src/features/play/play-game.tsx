@@ -1,22 +1,15 @@
 import { useCallback, useMemo, useReducer } from 'react'
-import {
-  createDefaultBoard,
-  createDefaultCellTypeRegistry,
-  createGame,
-  type Dictionary,
-} from '@/core'
-import { ScoreBar, StatusLine, ZoomControls } from './hud'
-import { toBoardView, type BoardTiles } from './phaser/board-view'
+import { createDefaultCellTypeRegistry, createGame, type Board, type Dictionary } from '@/core'
+import { toBoardView, useBoardGame, ZoomControls, type BoardTiles } from '@/shared/board'
+import { ScoreBar, StatusLine } from './hud'
 import { RackPanel } from './rack-panel'
 import { createSession, currentRack, sessionReducer, shuffledOrder } from './session'
 import { GameOverPanel, HandoffOverlay } from './turn-screens'
-import { useBoardGame } from './use-board-game'
 
 export interface PlaySetup {
   names: readonly string[]
   languages: readonly string[]
-  width: number
-  height: number
+  board: Board
 }
 
 interface PlayGameProps {
@@ -36,7 +29,7 @@ export function PlayGame({ setup, dictionary, notice }: PlayGameProps) {
         {
           players: setup.names.map((name) => ({ name })),
           languages: setup.languages,
-          board: createDefaultBoard(setup.width, setup.height),
+          board: setup.board,
         },
         { dictionary },
       ),
