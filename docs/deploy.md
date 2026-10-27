@@ -15,10 +15,14 @@ The demo is a static, client-only PWA (`dist/client`, see `DESIGN.md`). It needs
 
 ## Deploy
 
+Standing rule: after each meaningful change that ships in the PWA (features, fixes) is committed on main, redeploy with `./deploy.sh -y`. Skip only when Keios says so or the change is docs-only or otherwise leaves `dist/client` unchanged. Commit first: the build uses the working tree, but the release tag lands on `HEAD`.
+
 ```bash
-./deploy.sh --dry-run   # opfa-deploy plan
-./deploy.sh -y          # build, ship, Komodo deploy, DNS, Caddy, health
+./deploy.sh --dry-run   # opfa-deploy plan, deploys nothing
+./deploy.sh -y          # canonical path: build, ship, Komodo deploy, DNS, Caddy, health
 ```
+
+`-y` skips the dirty-tree confirmation that `opfa-deploy` otherwise asks for. `deploy.sh` exits 2 on a bad argument, 3 when `opfa-deploy` is missing, and otherwise returns the `opfa-deploy` exit code (non-zero = failed). On success it prints the URLs to check: `/healthz`, `/`, `/play`.
 
 `deploy.sh` calls `opfa-deploy deploy lexcraft`, which runs `scripts/komodo-deploy.sh`:
 

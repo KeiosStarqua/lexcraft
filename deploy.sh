@@ -6,7 +6,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HEALTH_URL="${LEXCRAFT_HEALTH_URL:-https://lexcraft.openfarmgroup.com/healthz}"
+SITE_URL="${LEXCRAFT_SITE_URL:-https://lexcraft.openfarmgroup.com}"
+HEALTH_URL="${LEXCRAFT_HEALTH_URL:-$SITE_URL/healthz}"
 
 usage() {
   cat <<'USAGE'
@@ -18,6 +19,15 @@ polls https://lexcraft.openfarmgroup.com/healthz.
 
   --dry-run   Run `opfa-deploy plan` (prints the command, deploys nothing)
   -y, --yes   Skip the dirty-tree confirmation
+
+Standing rule: after a meaningful change that ships in the PWA is committed on main, redeploy
+with the canonical one-liner (see docs/deploy.md):
+
+  ./deploy.sh -y
+
+Without -y, `opfa-deploy` asks for confirmation when the working tree is dirty. Exit codes:
+2 = bad argument, 3 = `opfa-deploy` missing; any other code comes from `opfa-deploy`
+(non-zero means the deploy or the health poll failed; see docs/deploy.md).
 USAGE
 }
 
@@ -43,5 +53,13 @@ fi
 
 # `opfa-deploy deploy` tags the release after a healthy deploy and exports OPFA_RELEASE_VERSION,
 # which scripts/komodo-deploy.sh uses as the image tag.
-exec opfa-deploy deploy lexcraft --repo "$ROOT" --health-url "$HEALTH_URL" --health-timeout 120 --scheme calver \
-  ${ARGS[@]+"${ARGS[@]}"} -- bash scripts/komodo-deploy.sh
+status=0
+opfa-deploy deploy lexcraft --repo "$ROOT" --health-url "$HEALTH_URL" --health-timeout 120 --scheme calver \
+  ${ARGS[@]+"${ARGS[@]}"} -- bash scripts/komodo-deploy.sh || status=$?
+
+if [[ "$status" -eq 0 ]]; then
+  echo "Deployed. Check: $HEALTH_URL (expects 'ok'), $SITE_URL/, $SITE_URL/play"
+else
+  echo "Deploy failed (exit $status). See docs/deploy.md (Notes) before retrying." >&2
+fi
+exit "$status"

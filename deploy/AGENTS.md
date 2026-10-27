@@ -9,6 +9,7 @@ Deploy artifacts for the Lexcraft demo on OpfaOS: a static nginx image, the Komo
 - `Dockerfile`, `nginx.conf` — static server image for `dist/client` (linux/arm64, `COPY` only)
 - `lexcraft.compose.yaml` — Komodo stack `lexcraft` on server `opfaos`
 - `caddy/lexcraft.caddy` — source of `/etc/caddy/sites/lexcraft.caddy` on OpfaOS
+- Canonical deploy path is `./deploy.sh -y`, run after each meaningful shipped change is committed on main (rule and exceptions in root `AGENTS.md` and `docs/deploy.md`)
 - Callers live outside this folder: root `deploy.sh` and `scripts/komodo-deploy.sh`, `scripts/ensure-dns.sh`, `scripts/install-caddy-site.sh`
 
 ## Local Contracts
@@ -27,6 +28,7 @@ Deploy artifacts for the Lexcraft demo on OpfaOS: a static nginx image, the Komo
 ## Verification
 
 - `./deploy.sh --dry-run` prints the plan.
+- `./deploy.sh -y` exits 0 and prints the check URLs.
 - After a deploy: `https://lexcraft.openfarmgroup.com/healthz` returns `ok` and `/` returns the app.
 
 ## Child DOX Index

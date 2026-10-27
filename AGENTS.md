@@ -89,6 +89,13 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 - Do not add a git remote, push, or commit unless the user asks.
 - AI opponents/variants are planned later; do not build them in the demo.
 
+### Deploy
+
+- After each meaningful change that ships in the PWA (features, fixes under `src/`, `public/`, build config) is committed on main, the owning agent (or the finish step) must redeploy with `./deploy.sh -y`.
+- Skip only when Keios says skip deploy, or the change is docs-only or otherwise leaves `dist/client` unchanged.
+- Prerequisites: `opfa-deploy` on `PATH`, Komodo key, SSH alias `opfaos`, `cf` and `jq`. Preview with `./deploy.sh --dry-run`. Details and failure notes: `docs/deploy.md`.
+- Report the deploy result (or why it was skipped) in the closeout.
+
 ### Game rules
 
 - Do not invent Scrabble rules or copy Scrabble mechanics (tile bag, premium-square scoring, letter values, etc.) and present them as Lexcraft rules.
@@ -157,7 +164,7 @@ Root-level docs and files owned by this file:
 - `README.md` — project overview, run/build instructions
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
 - `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`)
-- `deploy.sh`, `.dockerignore` — deploy entry point (wraps `opfa-deploy`) and image build context filter
+- `deploy.sh`, `.dockerignore` — deploy entry point (wraps `opfa-deploy`; canonical call `./deploy.sh -y`) and image build context filter
 - `docs/deploy.md` — deploy shape and runbook for OpfaOS (`lexcraft.openfarmgroup.com`)
 - `.cursor/rules/LOOP.mdc` — loop engineering rules installed by sync-loop (do not edit by hand)
 - `.cursor/loop.jsonc` — loop tracker metadata (placeholders until Keios sets a project)
