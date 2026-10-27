@@ -38,5 +38,7 @@ The demo is a static, client-only PWA (`dist/client`, see `DESIGN.md`). It needs
 
 ## Notes
 
+- Always redeploy with `./deploy.sh`. The compose file uses `pull_policy: never` and Komodo prunes the `latest` tag after a deploy, so a plain `komodo deploy` or a stack rebuild without a fresh `image ship` can fail to find the image. A running container is unaffected; `restart: unless-stopped` reuses it.
+- A laptop resolver may cache NXDOMAIN right after the first DNS record is created, so the public health poll at the end of the first deploy can time out (exit 5) although the site is up. Check with `dig @1.1.1.1`, then tag by hand: `opfa-deploy release --repo . --module lexcraft --scheme calver --new-module -y`.
 - The service worker only works over HTTPS; Cloudflare plus Caddy provide it.
 - Dictionaries, board sharing, and any backend are Open in `DESIGN.md`. If a backend is added later it is a separate stack, not part of this one.
