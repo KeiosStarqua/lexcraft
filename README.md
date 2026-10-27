@@ -8,7 +8,7 @@ AI opponents/variants are planned for later and are not part of the first versio
 
 ## Status
 
-Early scaffolding. This repo currently contains documentation only — no app code, no dependencies installed yet.
+Early scaffolding. This repo currently contains documentation only — no app code, no dependencies installed yet. The demo scope is locked in `DESIGN.md`: 15×15 default board with custom sizes, a configurable special-cell system with a board editor, 1–4 local players, multi-language dictionaries, JSON board save/share, and an offline PWA. No online multiplayer or AI in the demo.
 
 ## Planned stack
 
@@ -17,7 +17,7 @@ Early scaffolding. This repo currently contains documentation only — no app co
 - **App UI / data:** TanStack (Router, Query, and others as needed)
 - **Platform:** mobile via web / PWA first
 
-Tooling choices (bundler, package manager, test runner) are not decided yet.
+The rules engine is plain TypeScript, independent of Phaser and the UI. Tooling choices (bundler, package manager, test runner, backend) are not decided yet.
 
 ## Opening the repo
 

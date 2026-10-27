@@ -1,51 +1,92 @@
 # Lexcraft Design
 
-High-level design. Details are intentionally left open until decided.
+Design for the Lexcraft **demo**. Decisions marked **Locked** are approved and must not be changed without Keios's approval. Anything marked **Open** is an implementation detail not yet decided; do not guess it, record the choice here when made.
 
 ## Concept
 
 Lexcraft is a crossword-style board game. Players place words on a shared board so they interlock like a crossword. The board is customizable: size, layout, and special cells are configurable rather than fixed.
 
-It is **not** Scrabble. Scoring, tiles, and turn rules are Lexcraft's own and must be specified here before being implemented.
+It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values, or premium-square scoring. Any rule not listed here is undecided and must be specified here before being implemented.
 
 ## Goals
 
-- A clear, fun crossword-style game played on a configurable board.
-- Board customization as a core feature, not an afterthought.
-- Playable on phones through the browser; installable as a PWA.
+- A clear, fun crossword-style game on a configurable board.
+- Board customization (including a real board editor) as a core feature.
+- Playable on phones through the browser; installable and playable offline as a PWA.
 
-## Platform
+## Locked decisions (demo)
 
-- Mobile web / PWA first; desktop browsers should work too.
-- No native app in v0.
+### Board
+
+- Default size is 15×15.
+- Custom width × height is allowed. Exact min/max limits are **Open**.
+- Pan and zoom are required: 2–3 finger gestures on mobile, mouse/wheel/keyboard equivalents on desktop.
+
+### Special cells
+
+- A full, configurable cell system, not a fixed set of hard-coded cell types.
+- A board editor ships with the demo. It is complete enough to author, edit, and play custom boards; it is not a stub.
+- The exact catalog of cell types and the multiplier table are **Open** (see below).
+
+### Players
+
+- 1–4 local players: solo or pass-and-play on one device.
+
+### Dictionary
+
+- Multi-language support.
+- The player chooses the language(s) at game start.
+- Dictionary sources, formats, and licensing are **Open**.
+
+### Scoring and game end
+
+- Score comes from word length plus cell multipliers.
+- The game ends when no legal plays remain or tiles are exhausted. The highest score wins.
+- What "tiles" are in Lexcraft (supply, draw, rack) is **Open**. It must be defined here as Lexcraft's own mechanic, not copied from Scrabble.
+
+### Boards: save and share
+
+- Boards are saved and shared as JSON, either as a file or as a link.
+- The JSON schema and versioning are **Open**.
+
+### Platform and delivery
+
+- Mobile web / PWA first; desktop browsers must work too.
+- The demo is an offline-capable PWA hostable on the web.
+- No online multiplayer in the demo.
+
+### Out of scope for the demo
+
+- AI opponents or AI variants (planned later).
+- Native mobile or desktop apps.
+- Scrabble clones or Scrabble rules.
+- Accounts and matchmaking.
+- Online multiplayer.
 
 ## Technical direction
 
+### Locked
+
 - **Language:** TypeScript.
-- **Game board rendering:** Phaser 3, used where a canvas/game renderer helps (board, tiles, animations, input).
-- **App UI and data:** TanStack (Router for navigation, Query for async/server state, others only if needed) for menus, lobby, settings, and board editor screens.
-- **Separation:** keep game rules/state logic in plain TypeScript, independent of Phaser and UI, so it can be tested and reused (e.g. by AI later).
-- Bundler, package manager, test runner, and backend: undecided.
+- **Game board rendering:** Phaser 3, used for the board (rendering, pan/zoom, input, animation).
+- **App UI and data:** TanStack (Router for navigation, Query for async state, others only if needed) for menus, settings, and board editor screens.
+- **Separation:** the rules engine is plain TypeScript, independent of Phaser and the UI. It holds game state, move validation, and scoring, so it can be tested alone and reused later (e.g. by AI).
+- **Platform:** mobile web / PWA first.
 
-## Customizable board (to be defined)
+### Open
 
-Open questions, to be resolved before implementation:
+- Bundler.
+- Package manager.
+- Test runner.
+- Backend (the demo is offline-first; whether any backend is needed at all, e.g. for link sharing, is undecided).
+- Exact multiplier table and cell-type catalog.
+- Dictionary sources and storage (bundled vs downloaded, size budget for offline use).
+- Board JSON schema and size limits.
+- Tile supply and turn structure details.
+- Persistence mechanism for saved games and boards (e.g. IndexedDB).
 
-- Board shape and size limits
-- Special cells and what they do
-- Word validation: dictionary source and languages
-- Turn structure and player count
-- Scoring and win conditions
-- How custom boards are saved and shared
+## Later (not in the demo)
 
-## Out of scope for v0
-
-- Full AI opponents or AI variants (planned later)
-- Scrabble rules or Scrabble clones
-- Native mobile apps
-- Accounts, matchmaking, and online multiplayer (to be reconsidered)
-
-## Later
-
-- AI opponents/variants, built on the pure-TypeScript rules engine
-- Board sharing and community boards
+- AI opponents/variants, built on the plain-TypeScript rules engine.
+- Online multiplayer, accounts, and community board sharing.
+- Native apps.
