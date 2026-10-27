@@ -1,0 +1,8 @@
+/**
+ * Lexcraft core: plain TypeScript game model. Must not import React, Phaser,
+ * TanStack or any browser API.
+ */
+export * from './board'
+export * from './cells'
+export * from './dictionary'
+export * from './game'
