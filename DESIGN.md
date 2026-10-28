@@ -143,7 +143,7 @@ Letter frequency tables (copies in the bag):
 
 - AI opponents or AI variants (planned later).
 - Native mobile or desktop apps.
-- Scrabble clones or Scrabble rules in the Lexcraft game. (A separate, genre-inspired pack is planned; see "Pack: Scrabble-like". It is not implemented yet and is never Lexcraft branding.)
+- Scrabble clones or Scrabble rules in the Lexcraft game. (A separate, genre-inspired pack exists; see "Pack: Scrabble-like". Its rules are Proposed and it is never Lexcraft branding.)
 - Accounts and matchmaking (except the temporary demo rooms, which have no accounts and list open rooms per venue only).
 - Online multiplayer, except the temporary demo rooms.
 
@@ -152,7 +152,7 @@ Letter frequency tables (copies in the bag):
 Plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`. Keios decided: one shared board/session schema, pluggable rule packs, Lexcraft stays pack #1 with its behavior frozen. Each pack section below has one owner so edits do not collide.
 
 - **Shared schema** (`src/core/schema`): `PackId` (`lexcraft`, `crossword`, `scrabble-like`; append-only order), `Tile` (`letter`, optional `blank` and `value`; only the Scrabble-like pack may set them), `SessionSetup`, `SessionEnvelope` (players, scores, current player, status, winners, turn, plus the pack's own state), the closed `MoveEvent` set, and the session snapshot. Board cells are unchanged: the catalog is append-only and no new ids are added, so share payload v1 stays valid.
-- **`RulePack`** (`src/core/packs/types.ts`): `defaultConfig`, `parseConfig`, `validateSetup`, `dictionaryNeeds`, `createState`, `validateMove`, `applyMove`, `scoreMove`, `legalMoveKinds`, `isFinished`, `serialize`, `deserialize`, plus capabilities (label, summary, player range, features) and `turnFlow`. Packs are pure and immutable, take randomness only from `env.random`, word validity only from the injected `Dictionary`, cell behavior only from the `CellTypeRegistry`, and never throw on illegal moves. The registry (`src/core/packs/registry.ts`) holds all three packs; Crossword and Scrabble-like are stubs that fail `validateSetup` with "not implemented".
+- **`RulePack`** (`src/core/packs/types.ts`): `defaultConfig`, `parseConfig`, `validateSetup`, `dictionaryNeeds`, `createState`, `validateMove`, `applyMove`, `scoreMove`, `legalMoveKinds`, `isFinished`, `serialize`, `deserialize`, plus capabilities (label, summary, player range, features) and `turnFlow`. Packs are pure and immutable, take randomness only from `env.random`, word validity only from the injected `Dictionary`, cell behavior only from the `CellTypeRegistry`, and never throw on illegal moves. The registry (`src/core/packs/registry.ts`) holds all three packs.
 - **Play UI** (`src/features/play`): `/play` is pack-driven through `PackUi` (HUD, controls, board data, tap routing, a pure reducer) loaded lazily from `pack-ui-registry.ts`. `/play?mode=<lexcraft|crossword|scrabble-like>`; `mode` defaults to `lexcraft`, so every existing link keeps working. `puzzle=<sample-id>` is reserved for Crossword samples. A mode that is not implemented yet shows "Cannot start the game".
 - **Board renderer** gained optional extension points (no-ops when absent): `BoardView.cornerLabels` (corner numbers) and `highlights` (tinted cell sets); `BoardTiles.values` (letter subscripts), `marks` (ok/wrong overlays) and `cursor` (cell-select outline). The plan called the corner numbers `labels`, which already means the centre cell mark, so the field is `cornerLabels`.
 
@@ -182,7 +182,27 @@ Proposed answers (plan section 6):
 
 ### Pack: Scrabble-like
 
-Owner: Unit C. **Not implemented** (registered stub). "Scrabble-like" is an internal pack id only. It is a genre-inspired rack-and-premium word game that may use letter values, blanks and a full-rack bonus, and its rules are never presented as Lexcraft rules. The UI label is undecided (plan Q3, proposed "Word Rack"). Open questions Q3 to Q8 of the plan apply; the owner records answers here as Proposed and flips them to Locked only after Keios approves.
+Owner: Unit C. **Implemented; every number and rule below is Proposed**, none is Locked until Keios approves (plan Q3 to Q8). "Scrabble-like" is an internal pack id only: the UI label is **Word Rack**, and the pack is a genre-inspired rack-and-premium word game, never Lexcraft branding. Its rules are not Lexcraft rules; the Lexcraft pack still has no letter values, blanks, full-rack bonus or end adjustment (a test pins that Lexcraft scores for the same board and move stay count-based).
+
+Shared with Lexcraft (the same placement geometry): one straight line, gaps filled by letters already on the board, every formed word of 2+ letters in the dictionary (OR across the selected languages), the first play covers a `start` cell, later plays touch a letter, no overwriting, blocked cells. 1 to 4 local players, 7-tile racks refilled after a play, a shared bag, secret racks with the pass-the-device screen. No timers, no challenges.
+
+| # | Topic | Proposed |
+| --- | --- | --- |
+| Q3 | UI label | **Word Rack** (id stays `scrabble-like`). |
+| Q4 | Tile tables | Pack data in `src/core/packs/scrabble-like/tables.ts`. **en**: a classic-style 100-tile table (98 letters + 2 blanks) with classic-style values (1 to 10). **vi**: the 29 toneless letters with the counts of the Lexcraft vi frequency table plus 2 blanks; values by one rule on the copies of a letter: 8 or more = 1, 5 to 7 = 2, 3 to 4 = 3, 2 = 4, 1 = 8 (rarer letter, higher value). Several languages: counts and blanks (2 per language) are summed; a letter in both tables keeps the value of the first chosen language. |
+| Q5 | `fullRackBonus` | **50** when one play uses all 7 rack tiles; `0` disables. |
+| Q6 | `exchangeMinBag` | **7**: an exchange needs at least 7 tiles in the bag (and at least as many as are swapped). |
+| Q7 | End by passes | The game ends when **every player passes once in a row** (one pass in a solo game), as in Lexcraft; `maxScorelessTurns` sets another count. A play or an exchange resets the count. (The plan table said "passes/exchanges"; the "as Lexcraft" reading is used so two players swapping tiles cannot end the game by accident. Keios to confirm.) |
+| Q8 | End adjustment | `standard`: when a player empties their rack with an empty bag, every other player loses the value of the tiles left on their rack and the player who went out gains their sum. When the game ends by passes, each player only loses their own rack value. `none` changes no score. The highest score wins, ties share. |
+
+Tiles and scoring:
+
+- **Blanks**: a blank scores 0, everywhere and for the rest of the game. It is played as a letter chosen when placed; that letter is the face letter, so the dictionary checks it as that letter. A blank can be exchanged. A rack shows it as `?`.
+- **Score of a word** = (sum over its tiles of the tile value, times the letter factor of the cell for a **newly placed** tile) times (product of the word factors of the cells under newly placed tiles). Tiles already on the board count their face value and never trigger their cell again. A play scores the main word plus every cross word it forms (a new tile belongs to each word it is in), then adds the full-rack bonus once.
+- **Premium cells** reuse the catalog ids `letter-2`, `letter-3`, `word-2`, `word-3` (no new cell types, share payload v1 stays valid).
+- **Default board**: the **Premium 15×15** preset, an original symmetric layout (mirrored on both axes and the diagonal) with `start` in the centre and 4 premium kinds (`boards.ts`). `/play?mode=scrabble-like` with the plain default 15×15 board plays on it; any other board (an editor board, another size) is played as given and needs a `start` cell.
+- **Settings** (`ScrabbleLikeConfig`, saved in `SessionSetup.config`): `fullRackBonus`, `exchangeMinBag`, `maxScorelessTurns` (`null` = one per player), `endAdjustment`. Defaults are the table above.
+- **UI**: value subscripts on rack and board tiles, a blank letter picker, a score preview chip (words and bonus, before Play), a full-rack toast, and an end screen that lists each player's remaining rack points and score change next to the winner(s). Saved state is `serialize` / `deserialize` v1 (tiles carry `letter`, `value`, `blank`).
 
 ### Mode picker
 

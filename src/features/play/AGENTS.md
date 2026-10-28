@@ -32,4 +32,4 @@ The `/play` feature: a pack-driven local game screen. A generic shell mounts the
 ## Child DOX Index
 
 - `packs/crossword/AGENTS.md` — Crossword UI (unit B; stub today)
-- `packs/scrabble-like/AGENTS.md` — Scrabble-like UI (unit C; stub today)
+- `packs/scrabble-like/AGENTS.md` — Scrabble-like UI (unit C): Word Rack screens, blank picker, score chip

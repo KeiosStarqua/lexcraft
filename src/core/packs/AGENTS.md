@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Rule packs: each game is a `RulePack` on the shared session schema (`../schema`). Lexcraft is pack #1 with its behavior frozen; Crossword and Scrabble-like are registered stubs until their units land. Plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`; rules live in `DESIGN.md` ("Modes and rule packs").
+Rule packs: each game is a `RulePack` on the shared session schema (`../schema`). Lexcraft is pack #1 with its behavior frozen; Crossword and Scrabble-like are packs from units B and C. Plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`; rules live in `DESIGN.md` ("Modes and rule packs").
 
 ## Ownership
 
@@ -33,4 +33,4 @@ Rule packs: each game is a `RulePack` on the shared session schema (`../schema`)
 ## Child DOX Index
 
 - `crossword/AGENTS.md` — Crossword pack (unit B; stub today)
-- `scrabble-like/AGENTS.md` — Scrabble-like pack (unit C; stub today)
+- `scrabble-like/AGENTS.md` — Scrabble-like pack (unit C): tables, scoring, config, premium preset
