@@ -79,7 +79,7 @@ describe('serialize', () => {
     expect(mutate((c) => { c.state.bag[0] = { letter: 'A', value: -1 } }).ok).toBe(false)
     expect(mutate((c) => { c.state.racks.pop() }).ok).toBe(false)
     expect(mutate((c) => { c.state.racks[0] = Array.from({ length: 9 }, () => ({ letter: 'A', value: 1 })) }).ok).toBe(false)
-    expect(mutate((c) => { c.state.scorelessStreak = -1 }).ok).toBe(false)
+    expect(mutate((c) => { c.state.passStreak = -1 }).ok).toBe(false)
     expect(mutate((c) => { c.state.endReport = { reason: 'passes', adjustments: [] } }).ok).toBe(false)
     expect(mutate((c) => { c.setup.config = { fullRackBonus: -5 } }).ok).toBe(false)
     expect(mutate((c) => { c.setup.languages = [] }).ok).toBe(false)

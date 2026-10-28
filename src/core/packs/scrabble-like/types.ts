@@ -26,8 +26,8 @@ export interface ScrabbleLikePackState extends HasPackEnv {
   readonly bag: readonly Tile[]
   /** One rack per player, indexed like `players`. */
   readonly racks: readonly (readonly Tile[])[]
-  /** Consecutive scoreless turns (pass or exchange) since the last play. */
-  readonly scorelessStreak: number
+  /** Consecutive passes since the last play or exchange (as in Lexcraft). */
+  readonly passStreak: number
   /** Set when the game is finished. */
   readonly endReport: EndReport | null
 }

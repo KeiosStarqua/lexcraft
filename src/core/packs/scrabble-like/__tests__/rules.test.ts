@@ -225,19 +225,22 @@ describe('end of game', () => {
   test('a play resets the scoreless streak; a solo pass ends the game', () => {
     let s = withRack(newSession(), [tile('C'), tile('A'), tile('T')])
     s = ok(s, { kind: 'pass' }).state
-    expect(s.pack.scorelessStreak).toBe(1)
+    expect(s.pack.passStreak).toBe(1)
     s = ok(withRack(s, [tile('C'), tile('A'), tile('T')]), place(across(3, 4, 'CAT'))).state
-    expect(s.pack.scorelessStreak).toBe(0)
+    expect(s.pack.passStreak).toBe(0)
     expect(ok(newSession({ players: 1 }), { kind: 'pass' }).state.status).toBe('finished')
   })
 
-  test('maxScorelessTurns sets the pass limit; an exchange counts as a scoreless turn', () => {
+  test('maxScorelessTurns sets the pass limit; an exchange resets the pass count', () => {
     let s = withBag(newSession({ config: { maxScorelessTurns: 3 } }), bagOf(20))
     s = withRack(s, [tile('A')], 0)
     s = ok(s, { kind: 'pass' }).state
     s = ok(s, { kind: 'pass' }).state
     expect(s.status).toBe('in-progress')
     s = ok(withRack(s, [tile('A')]), { kind: 'exchange', tiles: [{ letter: 'A' }] }).state
+    expect(s.status).toBe('in-progress')
+    expect(s.pack.passStreak).toBe(0)
+    for (let i = 0; i < 3; i += 1) s = ok(s, { kind: 'pass' }).state
     expect(s.status).toBe('finished')
   })
 })

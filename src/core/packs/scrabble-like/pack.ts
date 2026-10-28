@@ -44,6 +44,7 @@ const withRack = (s: ScrabbleLikeSession, rack: readonly Tile[]) =>
 
 const nextPlayer = (s: ScrabbleLikeSession) => (s.currentPlayerIndex + 1) % s.players.length
 
+/** Consecutive passes that end the game (Q7): one per player, a full round, unless configured. */
 const scorelessLimit = (s: ScrabbleLikeSession) => s.pack.config.maxScorelessTurns ?? s.players.length
 
 /**
@@ -99,7 +100,7 @@ function applyMove(s: ScrabbleLikeSession, move: ScrabbleLikeMove): MoveOutcome<
         ...s,
         players: s.players.map((p) => (p.id === player ? { ...p, score: p.score + analysis.total } : p)),
         turn: s.turn + 1,
-        pack: { ...s.pack, letters: analysis.letters, bag: refill.bag, racks: withRack(s, rack), scorelessStreak: 0 },
+        pack: { ...s.pack, letters: analysis.letters, bag: refill.bag, racks: withRack(s, rack), passStreak: 0 },
       }
       next = rack.length === 0 && refill.bag.length === 0 ? finish(next, 'rack-out') : { ...next, currentPlayerIndex: nextPlayer(next) }
       events.push(
@@ -126,15 +127,15 @@ function applyMove(s: ScrabbleLikeSession, move: ScrabbleLikeMove): MoveOutcome<
       next = {
         ...s,
         turn: s.turn + 1,
-        pack: { ...s.pack, bag, racks: withRack(s, [...taken.rest, ...refill.drawn]), scorelessStreak: s.pack.scorelessStreak + 1 },
+        pack: { ...s.pack, bag, racks: withRack(s, [...taken.rest, ...refill.drawn]), passStreak: 0 },
       }
-      next = next.pack.scorelessStreak >= scorelessLimit(next) ? finish(next, 'passes') : { ...next, currentPlayerIndex: nextPlayer(next) }
+      next = { ...next, currentPlayerIndex: nextPlayer(next) }
       events.push({ type: 'exchanged', player, count: move.tiles.length })
       break
     }
     case 'pass': {
-      next = { ...s, turn: s.turn + 1, pack: { ...s.pack, scorelessStreak: s.pack.scorelessStreak + 1 } }
-      next = next.pack.scorelessStreak >= scorelessLimit(next) ? finish(next, 'passes') : { ...next, currentPlayerIndex: nextPlayer(next) }
+      next = { ...s, turn: s.turn + 1, pack: { ...s.pack, passStreak: s.pack.passStreak + 1 } }
+      next = next.pack.passStreak >= scorelessLimit(next) ? finish(next, 'passes') : { ...next, currentPlayerIndex: nextPlayer(next) }
       events.push({ type: 'passed', player })
       break
     }
@@ -242,7 +243,7 @@ export const scrabbleLikePack: RulePack<ScrabbleLikeConfig, ScrabbleLikePackStat
         letters: Array.from({ length: board.cells.length }, () => null),
         bag,
         racks,
-        scorelessStreak: 0,
+        passStreak: 0,
         endReport: null,
         env,
       },
@@ -279,7 +280,7 @@ export const scrabbleLikePack: RulePack<ScrabbleLikeConfig, ScrabbleLikePackStat
       letters: pack.letters.map((tile) => (tile === null ? null : serializeTile(tile))),
       bag: pack.bag.map(serializeTile),
       racks: pack.racks.map((rack) => rack.map(serializeTile)),
-      scorelessStreak: pack.scorelessStreak,
+      passStreak: pack.passStreak,
       endReport: pack.endReport,
     }))
   },
@@ -316,7 +317,7 @@ export const scrabbleLikePack: RulePack<ScrabbleLikeConfig, ScrabbleLikePackStat
       if (!rack || rack.length > RACK_SIZE) return errResult('Saved game has invalid racks')
       racks.push(rack)
     }
-    const streak = state.scorelessStreak
+    const streak = state.passStreak
     if (typeof streak !== 'number' || !Number.isInteger(streak) || streak < 0) {
       return errResult('Saved game has an invalid scoreless streak')
     }
@@ -332,7 +333,7 @@ export const scrabbleLikePack: RulePack<ScrabbleLikeConfig, ScrabbleLikePackStat
       status: parsed.value.status,
       winners: parsed.value.winners,
       turn: parsed.value.turn,
-      pack: { config: config.value, letters, bag, racks, scorelessStreak: streak, endReport: endReport.value, env },
+      pack: { config: config.value, letters, bag, racks, passStreak: streak, endReport: endReport.value, env },
     })
   },
 }

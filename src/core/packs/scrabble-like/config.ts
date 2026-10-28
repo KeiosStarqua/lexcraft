@@ -9,7 +9,7 @@ export interface ScrabbleLikeConfig {
   readonly fullRackBonus: number
   /** Exchange needs at least this many tiles in the bag (Q6: 7). */
   readonly exchangeMinBag: number
-  /** Consecutive scoreless turns (pass or exchange) that end the game; `null` = one per player, a full round (Q7). */
+  /** Consecutive passes that end the game (an exchange or a play resets the count); `null` = one per player, a full round (Q7). */
   readonly maxScorelessTurns: number | null
   /** What the rack values do when the game ends (Q8: `standard`). */
   readonly endAdjustment: 'standard' | 'none'
