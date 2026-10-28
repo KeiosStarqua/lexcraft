@@ -170,7 +170,16 @@ Owner: Unit C. **Not implemented** (registered stub). "Scrabble-like" is an inte
 
 ### Mode picker
 
-Owner: Unit D. **Not implemented.** URL contract introduced by Unit A: `/play?mode=<id>` (default `lexcraft`), `/play?mode=crossword&puzzle=<sample-id>`, `/new-game?mode=<id>` (preselect; Unit D implements the page behavior).
+Owner: Unit D. Implemented. Everything is read from the pack registry (`listRulePacks`, `PackCapabilities`); no page holds a list of modes.
+
+- **Home** lists every registered mode (label and summary) under "Game modes"; each links to `/new-game?mode=<id>`. The main "New game" button opens `/new-game` (Lexcraft preselected).
+- **`/new-game` search params**: `mode` (default `lexcraft`, unknown ids rejected), `puzzle` (preselects a preset or sample puzzle of that mode), `board` (editor share payload). No params, and `?board=` from the editor, are a Lexcraft game as before. Choosing a mode on the page updates `?mode=` in place (history is replaced), so going back from `/play` returns to the same mode; other choices (names, languages, size) reset.
+- **What a mode changes**, from its capabilities:
+  - Players: the pack's range. A solo mode (`min == max`) shows no count picker; otherwise a 1..max picker. Switching mode clamps the count; names and languages are kept.
+  - Language picker: shown only when `languages` is `player-chosen`. Word lists are preloaded on Start only for those modes; a `puzzle-defined` mode sends no `languages`.
+  - Board: `preset-only` shows the pack's puzzles/presets and no size picker or editor board (a custom board is ignored, with a note); with no preset yet, Start is disabled with a message. `editable` shows the editor board when `?board=` carries one, else the size picker; if the pack also has presets they are offered next to "Plain board, choose size" and the first one is the default.
+- **`/play` link built by Start**: `mode` is omitted for Lexcraft, so its links are identical to those made before modes existed. Otherwise `mode`, `names`, `languages` (player-chosen only), and either `puzzle=<preset id>` (preset-only, or an editable mode on a preset), or `board` + `width` + `height` (editor board), or `width` + `height` (plain board). A preset id always travels as the `puzzle` param, also for Scrabble-like layouts.
+- Controls are at least 44px, labelled and keyboard reachable (the mode and preset lists are native radio groups); the selection shows a check mark, not colour alone; icons are Phosphor.
 
 ### Final checklist
 
