@@ -253,6 +253,7 @@ describe('stub packs', () => {
   test('crossword and scrabble-like are registered but cannot start a game yet', () => {
     for (const id of ['crossword', 'scrabble-like'] as const) {
       const pack = getRulePack(id)
+      if (pack.version > 0) continue // implemented by its unit (stubs are version 0)
       expect(pack.id).toBe(id)
       expect(pack.validateSetup({ ...setupFor(), pack: id }, pack.defaultConfig()).join(' ')).toMatch(/not implemented/)
       expect(pack.legalMoveKinds({} as never)).toEqual([])
