@@ -4,6 +4,7 @@ import {
   createStubDictionary,
   decodePlayableBoardShare,
   END_GAME_AFTER_MS,
+  type AvatarId,
   type Board,
   type GameState,
   type RoomConfig,
@@ -92,6 +93,14 @@ export function toViewerSession(view: RoomView): PlaySession | null {
 /** The game as the table sees it (real current player), for the score bar and game over. */
 export function toTableGame(view: RoomView): GameState | null {
   return buildGame(view, view.game?.currentPlayerIndex ?? 0)
+}
+
+/**
+ * Avatar id per player of the table game (same seat order as `toTableGame`'s
+ * `players`), `null` for a seat with no avatar. Feeds the score bar and game over.
+ */
+export function tableAvatars(view: RoomView): (AvatarId | null)[] {
+  return [...view.players].sort((a, b) => a.seat - b.seat).map((player) => player.avatar)
 }
 
 export function isMyTurn(view: RoomView): boolean {

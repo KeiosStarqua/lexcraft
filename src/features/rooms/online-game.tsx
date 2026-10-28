@@ -17,6 +17,7 @@ import {
   isMyTurn,
   onlineReducer,
   roomCellTypes,
+  tableAvatars,
   toTableGame,
 } from './viewer-session'
 
@@ -104,6 +105,7 @@ export function OnlineGame({ view, snapshot, client }: OnlineGameProps) {
 
   const placed = session.game.letters.filter((letter) => letter !== null).length
   const presence = view.players.map((player) => player.connected)
+  const avatars = useMemo(() => tableAvatars(view), [view])
 
   return (
     <main className="flex h-dvh w-full flex-col overflow-hidden bg-board-background">
@@ -111,6 +113,7 @@ export function OnlineGame({ view, snapshot, client }: OnlineGameProps) {
         <ScoreBar
           game={tableGame}
           presence={presence}
+          avatars={avatars}
           leave={{ to: '/rooms', label: 'Back to rooms' }}
         />
       ) : null}
@@ -138,6 +141,7 @@ export function OnlineGame({ view, snapshot, client }: OnlineGameProps) {
           <ResultReminder view={view} lang={lang} className="bg-background/95 px-3 pt-3" />
           <GameOverPanel
             game={tableGame}
+            avatars={avatars}
             exit={{ label: 'Back to rooms', venue: view.venue, table: view.table ?? undefined }}
           />
         </>

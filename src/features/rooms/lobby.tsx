@@ -2,7 +2,6 @@ import { Copy, ShareNetwork, SignOut, Play } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { MIN_ROOM_PLAYERS, type ChallengeInput, type RoomView } from '@/core'
 import { useLang } from '@/features/account/lang'
-import { cn } from '@/shared/lib/cn'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -10,6 +9,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { challengeErrorText, ChallengeLobbyPanel, startBlockReason } from './challenge'
 import { inviteUrl, languageLabel, venueChipText } from './labels'
+import { LobbySeats } from './lobby-seats'
 import type { ClientIssue } from './room-client'
 import { getRoomsStorage, type RoomsStorage } from './storage'
 
@@ -110,40 +110,7 @@ export function Lobby({ view, reconnecting, error, onStart, onChallenge, onAgree
             ))}
           </span>
         </div>
-        <ul aria-label="Seats" className="flex flex-col gap-2">
-          {Array.from({ length: view.config.maxPlayers }, (_, seat) => {
-            const player = view.players.find((other) => other.seat === seat)
-            return (
-              <li
-                key={seat}
-                className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-lg border px-3',
-                  player ? 'border-border bg-background' : 'border-dashed border-border text-muted-foreground',
-                )}
-              >
-                {player ? (
-                  <>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'size-2.5 shrink-0 rounded-full',
-                        player.connected ? 'bg-emerald-500' : 'bg-muted-foreground/50',
-                      )}
-                    />
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {player.nickname}
-                      {player.seat === view.mySeat ? <span className="font-normal text-muted-foreground"> (you)</span> : null}
-                    </span>
-                    {player.seat === view.host ? <Badge>Host</Badge> : null}
-                    <span className="sr-only">{player.connected ? 'Connected' : 'Offline'}</span>
-                  </>
-                ) : (
-                  <span>Waiting for a player…</span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <LobbySeats view={view} />
       </Card>
 
       <ChallengeLobbyPanel view={view} lang={lang} storage={storage} onPropose={onChallenge} onAgree={onAgree} />
