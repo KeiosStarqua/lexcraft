@@ -1,20 +1,7 @@
-import type { CellTypeDefinition } from '../cells'
-import { letterFactor, wordFactor } from '../cells'
+import { letterFactor, wordFactor } from '../../cells'
+import type { WordCell } from '../shared'
 
-export interface WordCell {
-  readonly x: number
-  readonly y: number
-  readonly letter: string
-  /** True when the tile was placed this turn. */
-  readonly isNew: boolean
-  readonly cellType: CellTypeDefinition
-}
-
-export interface ScoredWord {
-  readonly text: string
-  readonly cells: readonly WordCell[]
-  readonly score: number
-}
+export type { ScoredWord, WordCell } from '../shared'
 
 /**
  * DESIGN.md (Locked) word score:

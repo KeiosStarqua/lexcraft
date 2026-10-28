@@ -1,10 +1,10 @@
-import { isValidBoardSize, type Board } from '../board'
+import { isValidBoardSize, type Board } from '../../board'
 import {
   createDefaultCellTypeRegistry,
   isStartCell,
   type CellTypeRegistry,
-} from '../cells'
-import type { Dictionary, LanguageCode } from '../dictionary'
+} from '../../cells'
+import type { Dictionary, LanguageCode } from '../../dictionary'
 import {
   createBag,
   drawLetters,
@@ -12,7 +12,7 @@ import {
   RACK_SIZE,
   type Letter,
   type Random,
-} from '../tiles'
+} from '../../tiles'
 import { validateGameSetup, type GameSetup } from './setup'
 
 export interface PlayerState {

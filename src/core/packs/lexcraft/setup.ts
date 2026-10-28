@@ -1,5 +1,5 @@
-import type { Board } from '../board'
-import type { LanguageCode } from '../dictionary'
+import type { Board } from '../../board'
+import type { LanguageCode } from '../../dictionary'
 
 /** DESIGN.md (Locked): 1–4 local players, solo or pass-and-play. */
 export const MIN_PLAYERS = 1

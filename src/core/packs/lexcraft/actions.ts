@@ -1,4 +1,4 @@
-import { drawLetters, RACK_SIZE, removeLetters, shuffle, type Letter } from '../tiles'
+import { drawLetters, RACK_SIZE, removeLetters, shuffle, type Letter } from '../../tiles'
 import {
   actionError,
   analyzePlacement,
