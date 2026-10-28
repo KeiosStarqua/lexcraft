@@ -1,8 +1,10 @@
 import { GearSix, GridFour, Play, UsersThree } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
+import { listRulePacks } from '@/core'
 import { Button } from '@/shared/ui/button'
 
 export function HomePage() {
+  const packs = listRulePacks()
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 p-6">
       <header className="flex flex-col gap-2 text-center">
@@ -36,6 +38,25 @@ export function HomePage() {
           </Link>
         </Button>
       </nav>
+      <section aria-labelledby="modes-heading" className="flex flex-col gap-3">
+        <h2 id="modes-heading" className="text-sm font-medium text-muted-foreground">
+          Game modes
+        </h2>
+        <ul className="flex flex-col gap-2">
+          {packs.map((pack) => (
+            <li key={pack.id}>
+              <Link
+                to="/new-game"
+                search={{ mode: pack.id }}
+                className="flex min-h-11 flex-col justify-center rounded-lg border border-border bg-card px-4 py-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <span className="font-medium">{pack.capabilities.label}</span>
+                <span className="text-sm text-muted-foreground">{pack.capabilities.summary}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   )
 }
