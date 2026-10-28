@@ -1,6 +1,8 @@
 import { ArrowLeft } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import type { AvatarId } from '@/core'
+import { Avatar } from '@/features/avatar/avatar'
 import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 
@@ -19,12 +21,14 @@ interface ScoreBarProps {
   presence?: readonly boolean[] | undefined
   /** Online rooms: where the leave button goes. Defaults to Home. */
   leave?: { to: '/' | '/rooms'; label: string } | undefined
+  /** Online rooms: avatar id per player index (`null` = initials). Omitted for local play: no avatar is drawn. */
+  avatars?: readonly (AvatarId | null)[] | undefined
   /** Pack-specific chips after the scores, e.g. the bag size. */
   children?: ReactNode
 }
 
 /** Top bar: leave link, player scores (current player highlighted) and pack chips. */
-export function ScoreBar({ players, currentPlayerIndex, finished, winners, presence, leave, children }: ScoreBarProps) {
+export function ScoreBar({ players, currentPlayerIndex, finished, winners, presence, leave, avatars, children }: ScoreBarProps) {
   return (
     <header className="flex items-start gap-2 bg-background/90 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <Button asChild variant="secondary" size="icon">
@@ -53,6 +57,7 @@ export function ScoreBar({ players, currentPlayerIndex, finished, winners, prese
                   className={cn('size-2 shrink-0 rounded-full', presence[index] === false ? 'bg-muted-foreground/50' : 'bg-emerald-500')}
                 />
               ) : null}
+              {avatars ? <Avatar avatarId={avatars[index] ?? null} nickname={player.name} size={28} decorative /> : null}
               <span className="max-w-28 truncate">{player.name}</span>
               <span className="tabular-nums" aria-label={`${player.score} points`}>
                 {player.score}
