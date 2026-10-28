@@ -166,13 +166,14 @@ Use [Phosphor Icons](https://github.com/phosphor-icons/homepage#phosphor-icons) 
 Root-level docs and files owned by this file:
 
 - `README.md` — project overview, run/build instructions
-- `.gitignore` — dated research briefs `docs/research/YYYY-MM-DD-*.md` are committed; other files in `docs/research/` stay ignored scratch; `.data/` (local account service SQLite and snapshots) is ignored
+- `.gitignore` — `.tanstack/` (TanStack Start local scratch) stays ignored; dated research briefs `docs/research/YYYY-MM-DD-*.md` are committed; other files in `docs/research/` stay ignored scratch; `.data/` (local account service SQLite and snapshots) is ignored
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
 - `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`; `account-secrets.sh` (+ its test) and `account-backup.sh` are the operator's host-env and snapshot tools for the account stack, see `docs/deploy.md`; `scripts/table-qr.ts` makes the git-ignored `qr/*.svg` table QR codes with the one devDependency `qrcode-generator`, see `docs/venue-qr.md`)
 - `docs/plans/` — dated implementation plans (`2026-10-27-multi-mode-rule-packs.md`, `2026-10-27-demo-room-join.md`, `2026-10-28-beer-house-phase1.md`); plans only, no code; a plan's decisions live in `DESIGN.md` once locked. The Beer House Phase 1 plan (accounts via Better Auth, Friendly Bet, selfie avatar; units A0–Z) has Keios's implement-all approval with plan defaults ("approved defaults" in `DESIGN.md`, not Locked): build it only through its work units
 - `deploy.sh`, `.dockerignore` — deploy entry point (wraps `opfa-deploy`; canonical call `./deploy.sh -y`) and image build context filter
 - `docs/deploy.md` — deploy shape and runbook for OpfaOS (`lexcraft.openfarmgroup.com`)
 - `docs/venue-qr.md` — how to make and print table QR codes for venues (temporary demo rooms, plan R5)
+- `docs/venue-script.md` — one-page venue script for the owner and floor staff (QR placement, what staff say and never say, what to do when something breaks); draft for Keios's review, no money/stake wording (Beer House Phase 1, unit Z)
 - `.cursor/rules/LOOP.mdc` — loop engineering rules installed by sync-loop (do not edit by hand)
 - `.cursor/loop.jsonc` — loop tracker metadata (placeholders until Keios sets a project)
 

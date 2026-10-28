@@ -421,3 +421,47 @@ Deploy:
 ## 11. DOX note
 
 This plan lives in `docs/plans/` (owned by the root `AGENTS.md`). This commit changes only the plan, the root `AGENTS.md` index line and the `.gitignore` research rule. A0 adds the `account/` child doc to the root index (the folder does not exist yet), updates `DESIGN.md`, `README.md` and `src/core/AGENTS.md`, and marks the "no accounts" scope lines as superseded for this plan. A1 creates `account/AGENTS.md`; A2 updates `deploy/AGENTS.md`; A4 and F2 update `server/AGENTS.md` (its "no outbound calls, no secrets" contract changes to "optional, only to the account service and only with the env set"); A3, A4, F3, V2 and V3 update the `AGENTS.md` of the feature folders they own; Z closes out this file.
+
+## 12. Closeout (unit Z, 2026-10-28)
+
+Local rehearsal on `main` (HEAD at start `8ce4f09`). Setup: `account/main.ts` with `LEXCRAFT_DEV=1`, `AVATAR_PROVIDER=fake`, test ticket and internal secrets, then `server/main.ts` with the same secrets and `ACCOUNT_INTERNAL_URL=http://127.0.0.1:3022`, then `vite dev` on `127.0.0.1:3000` (the proxy splits `/api` like Caddy). Headless Chromium driven through Playwright, one browser context per player, 390x844 unless noted. Sign-in used the dev session; Google was **not** involved. Screenshots and scripts were kept in `/tmp`, not in git.
+
+### Gates
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Types | `bun run typecheck` | exit 0 |
+| Tests | `bun test` (full suite, 76 files) | 1095 pass, 1 skip (the live Gemini contract test, needs `GEMINI_API_KEY`), 0 fail |
+| Build | `bun run build` | exit 0 on 5 runs (cold, stdin inherited, piped to `tail`, and with the three dev servers up). The `exit 1` that F4 reported did **not** reproduce: the build ends with `[prerender] Prerendered 1 pages` and `[sw] precached 45 files`, and `scripts/build-sw.ts` ends with `process.exit(0)`. The likely cause was reading `$?` after a pipe (`bun run build \| tail`), which reports `tail`'s status; use `PIPESTATUS` or no pipe. No code change |
+| Prod bundle has no dev sign-in | grep of `dist/client` for `dev/session` | 0 files (the dev copy strings stay in the bundle, the component and the fetch do not) |
+
+### Journey results (section 7)
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | Guest QR path: `/rooms?venue=beer-house&table=T07` on a clean profile | Pass. Chip "Beer House · Table T07", no sign-in prompt blocking anything (the sign-in control only appears with Google configured), open-room list shows the other room, join by code, play to the end, game over on both phones. Console: only aborted requests of a navigation and one expected `401` on `GET /api/account/profile` for a guest |
+| 2 | Sign in with Google, day-2 persistence | **Human-only** (needs the Google client). Local substitute: dev session cookie, 90-day `Max-Age`, `HttpOnly`, `SameSite=Lax`; `Secure` is absent over `http://127.0.0.1` and is expected in production because Better Auth derives it from the `https` `BETTER_AUTH_URL` (to confirm on the first real sign-in) |
+| 3 | Nickname persistence | Pass. Saved "Anh Hai" on `/account`; a fresh context with the cookie but empty `localStorage` shows "Anh Hai" on `/account` and prefilled on `/rooms` |
+| 4 | Friendly Bet: 2 seats, preset, 18+ | Pass. Host (signed in) picks "Friendly with an agreement" and a preset; the 18+ box is shown once (host's profile already had it, so it was hidden on later rooms), guest B's Đồng ý stays disabled until the box is ticked; Start stays disabled until B agrees and says why; host editing the text clears B's agreement ("Waiting to agree") and re-locks Start; re-agree unlocks it. Result reminders: decided game "Binh treats An: a tea or soft drink" and "An wins!" on both phones; tie "A tie. Nobody owes a treat."; **End game** after the guest was away: button absent at 0 min, present at 5 min 10 s, two taps, both sides "This room is closed ... No winner is recorded ... The agreement does not apply." |
+| 5 | History | Pass against the real `GET /api/account/matches` (not fakes). The history page listed the win and the tie (checked on screen, newest first) with opponent nickname, a text result chip (Won / Tied), table, score and agreement text, never a fulfilment status; the raw JSON has no user id. The End game room was checked in the database only (`reason` `ended`, both results `none`, host row linked, guest row `user_id` null); its history row was not looked at on screen. The game finished while the account service was down is stored as a guest-only row (`user_id` null for both seats, because a signed-in cookie holder with the service down joins as a guest), so it is correctly absent from the user's history. Guest `/account` with Google configured shows "Sign in to keep your history"; with Google off the guest hint is hidden by design. Old guest matches are not claimed (not built, per scope) |
+| 6 | Avatar (fake provider) | Pass. Consent sheet names Google (Gemini API), 55 days, 18+, 5 tries a day, nothing is sent before the box is ticked; file pick, crop, send, preview (about 3.5 s), "Use this"; persists after reload; shows in the host's score bar and lobby seat on **both** phones while the guest shows initials; no horizontal overflow at 390 px; stock avatar pick works; "Remove avatar" returns to initials and the next room shows initials. Quota: tries 1-5 accepted, 6th and 7th `429 quota-exceeded` with the stock hint, UI says so plainly; missing consent header `400`; bad magic bytes `415`. Camera denied/capture path **not run** (headless, file pick only). Real Gemini output **not run** (no key) |
+| 7 | Failure drills | Pass. Account service stopped: `/account` says "Accounts are temporarily unavailable ... keep playing as a guest", a signed-in cookie holder and a guest still create, join and finish a room, `/play` starts; the rooms server logged `account.record.retry` at 5 s and 30 s and the record was **posted on the 3rd attempt** (stored guest-only, see step 5) after the service came back (about 35 s after the game); `account-record-dropped` was not exercised (needs the 2-minute window to lapse). Rooms server stopped: `/account` and `/avatar` work, `/rooms` still renders and says it could not load open rooms. Offline (production build + `vite preview`, service worker active): `/` and `/play` load and start, `/account` shows the unavailable card (it does not say "needs a connection"; acceptable), `/rooms` says online play needs a connection. The quota message was checked above |
+| 8 | Real-phone / webview matrix (Android Chrome, iOS Safari, installed PWA, Zalo, Messenger) | **Human-only**, not run |
+| 9 | Security spot checks | Pass locally: internal route without or with a wrong bearer `401`, right bearer with a bad body `400` (public path `404` is a Caddy rule, checked in the deploy step below); `GET /api/account/profile` without cookie `401`; foreign `Origin` on account writes `403`, on `POST /api/rooms` `403`; expired ticket handled by `rooms-server.test.ts`; in the WebSocket frames of a signed-in host, no ticket, no `uid`/`userId` key (the `joined` frame carries the player's own seat token next to the view, as before this plan). Cookie flags: see row 2 |
+| 10 | No regression | `bun test` green; `/play` (Lexcraft) and offline PWA pass; `/editor` and the Crossword and Word Rack modes are covered by the existing pack and contract tests, not re-driven by hand |
+
+Not covered: 1280x800 for the rooms screens (only `/account` was looked at), iOS/Android rendering, a real two-phone run, `account-record-dropped` after the retry window, `AVATAR_PROVIDER=gemini`.
+
+### Findings
+
+- None blocking. Cosmetic: in English the history agreement line reads "Binh treats You" (the viewer's own nickname is replaced by "You").
+- The plan text above still names `gemini-2.5-flash-image` (sections 2 and V0). It was shut down on 2026-10-02; the shipped default is `gemini-nano-banana-2.1` (`account/config.ts`, V0 research). The plan is left as written.
+- A first screenshot taken right after load can be blank until the page hydrates; wait for content in any test script.
+
+### What only a human can finish
+
+1. **Google OAuth client** (Keios): create the Web client, paste `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` into `/etc/komodo/lexcraft-account.env`, publish the consent screen, then verify sign-in, day-2 persistence and the `Secure` cookie flag (`docs/deploy.md`).
+2. **Gemini key** (Keios) and the avatar quality/safety gates G1-G5 of `docs/research/2026-10-28-avatar-provider.md`; until then keep `AVATAR_PROVIDER=off` (stock avatars).
+3. **Real-phone run** on the matrix of section 7 step 8 and the venue QR scan (`docs/venue-qr.md`), using `docs/venue-script.md`.
+4. **Legal and venue review** of the privacy page and the Friendly Bet wording (drafts, not legal advice; Vietnam personal-data rules).
+5. **Host steps**: `scripts/account-secrets.sh`, check port `3022` is free (`ss -ltn`), then the first `./deploy.sh -y` with the secrets present and `LEXCRAFT_ROOMS=force ./deploy.sh -y` once outside venue hours; add the port claims to `ec2.md`.
