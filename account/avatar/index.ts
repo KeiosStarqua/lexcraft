@@ -1,0 +1,10 @@
+/** Public surface of the avatar service (plan V1). Routes and the composition root import from here only. */
+export { avatarEraser } from './eraser'
+export { createAvatarService, type AccessResult, type AvatarService, type AvatarServiceDeps, type OwnerProof, type SubmitInput, type SubmitResult } from './service'
+export { createFakeStylizer, type FakeStylizerOptions } from './fake'
+export { createGeminiStylizer, DEFAULT_GEMINI_MODEL, type GeminiOptions } from './gemini'
+export { StylizeError, PROVIDER_TIMEOUT_MS, type AvatarStylizer, type StylizeInput, type StylizeOutput } from './stylizer'
+export { GUEST_DAILY_LIMIT, USER_DAILY_LIMIT } from './quota'
+export { MAX_SELFIE_BYTES, readBoundedBytes } from './upload'
+export { sniffImage } from './pipeline'
+export { STYLE_ID } from './style'

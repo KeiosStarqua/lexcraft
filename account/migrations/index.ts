@@ -1,4 +1,5 @@
 import core from './001_core.sql' with { type: 'text' }
+import avatar from './020_avatar.sql' with { type: 'text' }
 
 /**
  * Numbered migrations of the account service's own tables. Numbers are
@@ -12,4 +13,7 @@ export interface Migration {
   readonly sql: string
 }
 
-export const MIGRATIONS: readonly Migration[] = [{ version: 1, name: 'core', sql: core }]
+export const MIGRATIONS: readonly Migration[] = [
+  { version: 1, name: 'core', sql: core },
+  { version: 20, name: 'avatar', sql: avatar },
+]

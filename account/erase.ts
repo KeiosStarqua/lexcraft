@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite'
+import { avatarEraser } from './avatar/eraser'
 import type { Logger } from './logger'
 
 /**
@@ -30,7 +31,7 @@ const eraseProfile: UserEraser = {
 }
 
 /** Built-in erasers. Append, do not reorder: later features may depend on earlier ones having run. */
-export const ERASERS: readonly UserEraser[] = [eraseProfile]
+export const ERASERS: readonly UserEraser[] = [eraseProfile, avatarEraser]
 
 export interface EraseRegistry {
   run(userId: string): Promise<void>
