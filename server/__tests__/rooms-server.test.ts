@@ -465,13 +465,13 @@ describe('limits', () => {
     expect((await a.closed).code).toBe(4002)
   })
 
-  test('the 6th room creation from one client in 10 minutes is refused (429)', async () => {
+  test('the 31st room creation from one client in 10 minutes is refused (429)', async () => {
     const server = boot()
     const headers = { 'cf-connecting-ip': '203.0.113.9' }
-    for (let i = 0; i < 5; i += 1) expect((await createRoom(server, undefined, headers)).status).toBe(200)
-    const sixth = await createRoom(server, undefined, headers)
-    expect(sixth.status).toBe(429)
-    expect(((await sixth.json()) as { error: { code: string } }).error.code).toBe('server-busy')
+    for (let i = 0; i < 30; i += 1) expect((await createRoom(server, undefined, headers)).status).toBe(200)
+    const overLimit = await createRoom(server, undefined, headers)
+    expect(overLimit.status).toBe(429)
+    expect(((await overLimit.json()) as { error: { code: string } }).error.code).toBe('server-busy')
     // Another client is unaffected.
     expect((await createRoom(server, undefined, { 'cf-connecting-ip': '203.0.113.10' })).status).toBe(200)
   })

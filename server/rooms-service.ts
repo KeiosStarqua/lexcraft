@@ -66,7 +66,7 @@ export interface ServiceLimits {
 export const DEFAULT_LIMITS: ServiceLimits = {
   messagesPerWindow: 20,
   messageWindowMs: 10_000,
-  createsPerWindow: 5,
+  createsPerWindow: 30,
   createWindowMs: 10 * 60_000,
   joinTimeoutMs: 10_000,
   maxSessionsPerRoom: 12,

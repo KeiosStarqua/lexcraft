@@ -181,7 +181,7 @@ HTTP (same origin, JSON):
 - `GET /api/healthz` → `ok`.
 - WebSocket: `GET /api/rooms/<code>/ws` (upgrade). The `Origin` header must equal the configured site origin (plus `http://localhost:3000` when `LEXCRAFT_DEV=1`), or the upgrade is refused.
 
-Abuse limits (best-effort, temporary): nickname sanitised and length-capped; frames over 8 KB closed; at most 20 messages per 10 s per socket; at most 5 room creations per 10 min per `CF-Connecting-IP` (header is spoofable if the origin is hit directly, accepted here); 200-room cap.
+Abuse limits (best-effort, temporary): nickname sanitised and length-capped; frames over 8 KB closed; at most 20 messages per 10 s per socket; at most 30 room creations per 10 min (5 originally; raised in LEXC-14 for venue Wi-Fi) per `CF-Connecting-IP` (header is spoofable if the origin is hit directly, accepted here); 200-room cap.
 
 ## 5. Sync approach for the temporary demo
 
@@ -498,6 +498,6 @@ Test rig: two isolated Chromium contexts (separate profiles, touch + mobile emul
 Findings:
 
 - **Fixed** (`e9a3ea8`): the service worker was never registered in production, because it waited for a `load` event that had already fired when the root route's effect ran. Offline mode and the PWA install path depended on it.
-- **Observed, by design:** more than 5 room creations in 10 minutes from one address returns 429 and the screen says "Too many rooms created from this device. Try again in a few minutes." At a venue behind one NAT, create bursts could hit this; raise the limit before the pilot if tables share a Wi-Fi.
+- **Observed, by design:** more than the limit of room creations in 10 minutes from one address returns 429 and the screen says "Too many rooms created from this device. Try again in a few minutes." At a venue behind one NAT, create bursts could hit this; the limit was raised from 5 to 30 in LEXC-14 for that reason.
 - **Open for Keios:** the OpfaOS port claim for `3021` in `opfa-aws-manage/resources/ec2.md` (see `docs/deploy.md`, "Port claim note"). Real two-phone run (Android on mobile data and iPhone on venue Wi-Fi), QR scan with the stock camera, real lock screen, airplane mode and PWA install/update.
 

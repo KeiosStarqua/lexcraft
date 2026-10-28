@@ -25,7 +25,7 @@ Temporary demo rooms server for the Beer House pilot (plan R2: `docs/plans/2026-
 - Production randomness (room codes, ids, seat tokens, bag shuffles) is the CSPRNG; `Math.random` must not reach a token. Seeded `Random` is for tests only.
 - A word list that cannot be loaded refuses room creation (`server-busy`); there is no fallback to the permissive stub, so both phones validate the same words.
 - `Origin` for a WebSocket upgrade must be in `ALLOWED_ORIGINS` (a missing one is refused); dev mode also accepts `http://localhost:3000` and `http://<host>:3000`. A cross-origin POST is refused; a POST without `Origin` (curl) is allowed.
-- Limits: frames over 8 KB closed; 20 messages per 10 s per socket (then closed); 5 room creations per 10 min per `CF-Connecting-IP` (spoofable if the origin is hit directly, accepted); 200 live rooms; a socket must `join` within 10 s.
+- Limits: frames over 8 KB closed; 20 messages per 10 s per socket (then closed); 30 room creations per 10 min per `CF-Connecting-IP` (raised from 5 for venue Wi-Fi behind one shared public IP, LEXC-14; spoofable if the origin is hit directly, accepted); 200 live rooms; a socket must `join` within 10 s.
 - Close codes: 1000 normal/left, 1008 rate limit, 4001 replaced by a newer socket of the same seat, 4002 join timeout, 4003 join refused.
 - Logs are one JSON line per event (room created/started/finished/closed/removed). Never log nicknames or tokens.
 - No outbound network calls, no secrets, no files written. State is lost on restart (accepted; plan 12.2).
