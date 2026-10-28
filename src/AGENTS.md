@@ -17,13 +17,13 @@ Source of the Lexcraft demo app (TanStack Start in SPA mode, React, Phaser 3).
 - Dependencies point inward: `routes` → `features` → `core`/`shared`. `shared` never imports `features`; `core` never imports React, Phaser, TanStack, or browser APIs.
 - Phaser code lives only in `shared/board/phaser/` and is loaded with dynamic `import()` from `useBoardGame`, so it never runs during prerender. React talks to it through the `BoardGameHandle` interface; Phaser receives a `BoardView` (sizes, colours), never rules. A new `BoardView` of the same size redraws in place (`setView`, camera kept); a size change rebuilds the game.
 - Cell types are data in `core/cells` (`CellTypeRegistry`); the default catalog is locked in `DESIGN.md`.
-- UI uses `createGame` with the dictionary from `loadGameDictionary` (real en/vi word lists from `public/dictionaries`, loaded in the `/play` loader and on New Game); only en and vi are playable and New Game lists only those.
-- `/play` is local pass-and-play. `features/play/session.ts` is a pure reducer (`sessionReducer`) that holds the engine `GameState` plus UI staging (selected rack slots, pending tiles, messages, hand-off flag) and only calls `placeMove` / `exchangeTiles` / `passTurn`; it has no rules of its own. Phaser gets `BoardView` (static cells and marks) once and `BoardTiles` (letters + pending) on every change, and reports cell taps back through `onCellTap`.
-- Game setup travels to `/play` as validated URL search params (`playSearchSchema`). A custom board is the optional `board` param, a core share payload (`encodeBoardShare`, at most about 320 characters); `resolvePlayBoard` turns the params into a `Board` and throws `InvalidBoardError` (shown by `PlayError`). `/new-game` takes the same `board` param (`newGameSearchSchema`).
+- UI loads the dictionary with `loadGameDictionary` (real en/vi word lists from `public/dictionaries`, loaded in the `/play` loader and on New Game); only en and vi are playable and New Game lists only those. The game itself is created by the chosen rule pack (`RulePack.createState`).
+- `/play` is local pass-and-play and is pack-driven: `mode` picks a `RulePack` (core) and a `PackUi` (`features/play`, lazy). The generic shell holds no rules; each pack UI owns a pure reducer that stages input and calls `RulePack.applyMove`. Phaser gets `BoardView` (static cells, marks, optional corner labels and highlights) and `BoardTiles` (letters + pending, optional values, marks, cursor) and reports cell taps back through `onCellTap`. See `features/play/AGENTS.md`.
+- Game setup travels to `/play` as validated URL search params (`playSearchSchema`: `mode` default `lexcraft`, `puzzle`, `names`, `languages`, `width`, `height`, `board`). A custom board is the optional `board` param, a core share payload (`encodeBoardShare`, v1 at most 318 characters, v2 at most 319); `resolvePlayBoard` turns the params into a `Board` and throws `InvalidBoardError` (shown by `PlayError`); `resolvePlaySetup` builds the pack's `SessionSetup`. `/new-game` takes the same `board` param (`newGameSearchSchema`).
 - `features/board-editor` owns editing: `editor-state.ts` is a pure reducer (paint, resize, clear, load, add-start, undo/redo) over core helpers (`resizeBoard`, `ensureStartCell`); `draft-storage.ts` keeps the draft in `localStorage`; `board-file.ts` is the `.json` export/import text. Share links are `/editor#board=<payload>` (`shared/board/share-link.ts`); the editor loads them on mount and removes the hash. The editor reuses the shared Phaser board in edit mode (tap = paint, drag = pan) and hands the board to New Game as `?board=`.
-- `/rooms` (search `venue`, `table`) and `/rooms/$code` are the temporary online path: `features/rooms` reuses the play board, rack, score bar and staging reducer through optional props (`ScoreBar presence/leave`, `RackPanel disabled/label/hint`, `GameOverPanel exit`) and talks to `server/` over same-origin `/api` (HTTP + WebSocket). The service worker never answers `/api/*` with the app shell (`navigateFallbackDenylist`), and `vite dev` proxies `/api` to `127.0.0.1:3021`.
+- `/rooms` (search `venue`, `table`) and `/rooms/$code` are the temporary online path: `features/rooms` reuses the Lexcraft play board, rack, score bar and staging reducer (through the compat re-exports `features/play/{session,hud,rack-panel,turn-screens}`) via optional props (`ScoreBar presence/leave`, `RackPanel disabled/label/hint`, `GameOverPanel exit`) and talks to `server/` over same-origin `/api` (HTTP + WebSocket). The service worker never answers `/api/*` with the app shell (`navigateFallbackDenylist`), and `vite dev` proxies `/api` to `127.0.0.1:3021`.
 - Icons: Phosphor only. shadcn components added via CLI must be switched to Phosphor icons.
-- Pinch/drag/wheel/keyboard pan and zoom is implemented in `features/play/phaser/camera-controller.ts`; keep touch targets at least 44px. Phaser `Text` resolution must be set in the style config, not `setResolution` (that leaves the frame scaled wrongly).
+- Pinch/drag/wheel/keyboard pan and zoom is implemented in `shared/board/phaser/camera-controller.ts`; keep touch targets at least 44px. Phaser `Text` resolution must be set in the style config, not `setResolution` (that leaves the frame scaled wrongly).
 
 ## Work Guidance
 
@@ -34,10 +34,11 @@ Source of the Lexcraft demo app (TanStack Start in SPA mode, React, Phaser 3).
 ## Verification
 
 - `bun run typecheck` must pass.
-- `bun test` must pass (core tests, plus pure helper tests next to features/shared code: `session.test.ts`, `editor-state.test.ts`, `board-file.test.ts`, `share-link.test.ts`, and the `features/rooms/*.test.ts` files).
+- `bun test` must pass (core tests, plus pure helper tests next to features/shared code: `features/play/packs/lexcraft/session.test.ts`, `features/play/play-setup.test.ts`, `editor-state.test.ts`, `board-file.test.ts`, `share-link.test.ts`, and the `features/rooms/*.test.ts` files).
 - `bun run build` must succeed (the service worker precaches `dictionaries/*.txt`); test PWA/offline with `bun run preview`.
 
 ## Child DOX Index
 
 - `core/AGENTS.md` — rules engine contracts and module layout
+- `features/play/AGENTS.md` — pack-driven play shell and `PackUi`
 - `features/rooms/AGENTS.md` — temporary demo rooms client (S1–S4, connection, viewer adapter)

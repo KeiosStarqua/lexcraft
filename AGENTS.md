@@ -88,6 +88,7 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 - Do not add dependencies unless the task needs them.
 - Do not add a git remote, push, or commit unless the user asks.
 - AI opponents/variants are planned later; do not build them in the demo.
+- Multi-mode rule packs (Lexcraft, Crossword, Scrabble-like on one shared schema) follow `docs/plans/2026-10-27-multi-mode-rule-packs.md` and the "Modes and rule packs" section of `DESIGN.md`. Unit A (schema, `RulePack`, pack-driven `/play`) is in; Crossword and Scrabble-like are registered stubs. Build the rest only through the plan's units (B, C, D, E) and respect its file ownership.
 - Online rooms are a **temporary demo path** for the Beer House pilot (Keios, 2026-10-27; see `DESIGN.md` "Temporary demo rooms" and `docs/plans/2026-10-27-demo-room-join.md`). It uses the unchanged Lexcraft rules and stays removable. Build it only through the plan's work units (R0–R6); other online multiplayer, accounts, AI and variants are still later.
 
 ### Deploy
@@ -100,7 +101,7 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 
 ### Game rules
 
-- Do not invent Scrabble rules or copy Scrabble mechanics (tile bag, premium-square scoring, letter values, etc.) and present them as Lexcraft rules.
+- Do not invent Scrabble rules or copy Scrabble mechanics (tile bag, premium-square scoring, letter values, etc.) and present them as Lexcraft rules. The Lexcraft pack stays free of letter values, blanks and bonuses; a separate `scrabble-like` pack (internal id, never Lexcraft branding) may have them only as its `DESIGN.md` section defines them.
 - If a rule is not defined in `DESIGN.md`, treat it as undecided: ask or record it as an open question instead of making it up.
 - Keep rules data-driven and configurable, since the board is customizable.
 - The rules engine is plain TypeScript, independent of Phaser and the UI.
@@ -180,4 +181,6 @@ Child docs:
 - `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS
 - `server/AGENTS.md` — temporary demo rooms server (Bun HTTP + WebSocket, plan R2): config, rooms service, rules adapter `room-engine.ts`, tests. Removable with the rooms feature
 - `src/features/rooms/AGENTS.md` — temporary demo rooms client (plan R3): Rooms, Lobby, online Play, connection hook, viewer adapter, fake transport. Removable with the rooms feature
+- `src/core/packs/AGENTS.md` — rule packs: `RulePack` types, registry, shared placement geometry, the Lexcraft pack (via `src/core/AGENTS.md`); its children own the Crossword and Scrabble-like stubs
+- `src/features/play/AGENTS.md` — pack-driven play shell, `PackUi`, `shared-ui`, the Lexcraft screens (via `src/AGENTS.md`); its children own the Crossword and Scrabble-like UI stubs
 - `src/core/rooms/` — temporary demo rooms core (plan R1); covered by `src/core/AGENTS.md`, no own doc. Removable with the rooms feature

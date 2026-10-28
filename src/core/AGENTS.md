@@ -2,15 +2,17 @@
 
 ## Purpose
 
-Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN.md`; this code implements them exactly.
+Lexcraft rules engine: plain TypeScript game model, now organised as a shared session schema plus pluggable rule packs (Lexcraft, and stubs for Crossword and Scrabble-like). Rules are defined in `DESIGN.md`; this code implements them exactly.
 
 ## Ownership
 
-- `board/` — `Board`, size limits (5–25), `createDefaultBoard`, board JSON v1 (`serializeBoard`, `parseBoard`), editing helpers (`resizeBoard`, `clearBoard`, `ensureStartCell`, `hasStartCell`), compact share payload (`encodeBoardShare`, `decodeBoardShare`, `decodePlayableBoardShare`; format in `DESIGN.md`)
+- `schema/` — shared session schema (plan unit A): `PackId` / `PACK_IDS` (append-only), `Tile`, `SessionSetup`, `SessionEnvelope`, `PackEnv`, the closed `MoveEvent` / `MoveKind` sets, `Result` helpers, session snapshot v1 header (`parseSnapshotHeader`), and the envelope JSON helpers packs use in `serialize` / `deserialize` (`serializeEnvelope`, `parseEnvelope`, `serializeSetup`, `parseSetup`). Frozen for units B, C, D after A (plan 7.1)
+- `packs/` — rule packs and their registry; see `packs/AGENTS.md`
+- `board/` — `Board`, size limits (5–25), `createDefaultBoard`, board JSON v1 and v2 (`serializeBoard`, `parseBoard`, `serializeBoardFile`, `parseBoardFile`), editing helpers (`resizeBoard`, `clearBoard`, `ensureStartCell`, `hasStartCell`), compact share payload v1 and v2 (`encodeBoardShare`, `decodeBoardShare`, `decodeBoardSharePayload`, `decodePlayableBoardShare`; formats in `DESIGN.md`)
 - `cells/` — cell effects (`letter-multiplier`, `word-multiplier`, `blocked`, `start`) and `CellTypeRegistry` with the locked default catalog
 - `dictionary/` — `Dictionary` contract, normalization, stub and union dictionaries, language list (`DEMO_LANGUAGES` = en, vi), real word lists (`word-list.ts`: `loadDictionary`, `createLanguageDictionary`, `loadGameDictionary`, `WordListSource` port)
 - `tiles/` — letter frequency tables, bag, seeded `Random`, shuffle
-- `game/` — `GameState`, `createGame`, `placeMove` / `exchangeTiles` / `passTurn`, placement analysis (`place.ts`), scoring (`score.ts`)
+- `game/` — compatibility shim only: re-exports the Lexcraft engine (`GameState`, `createGame`, `placeMove` / `exchangeTiles` / `passTurn`, `analyzePlacement`, scoring) from `packs/lexcraft`; callers and the existing tests keep importing it from `@/core`
 - `rooms/` — temporary demo rooms (plan R1; Beer House pilot, `DESIGN.md` "Temporary demo rooms"). Pure and removable as a unit; it uses the unchanged Lexcraft rules and adds none. Plan: `docs/plans/2026-10-27-demo-room-join.md`
   - `types.ts` (`Room`, `RoomPlayer`, `RoomConfig`, `RoomView`, `RoomListing`, `RoomError`, the `RoomEngine` port), `constants.ts` (limits, defaults, timeouts), `code.ts` (room code, token, id helpers), `nickname.ts`
   - `commands.ts` — `createRoom`, `joinRoom`, `leaveRoom`, `startRoom`, `submitMove`, `setConnected`, `endAbandoned` / `canEndGame` (Q3), `expireRooms`
@@ -25,7 +27,8 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 - No React, Phaser, TanStack, DOM, or other browser/framework imports. `Math.random` is only the default for an injected `Random`.
 - State is immutable. Actions return `{ ok: true, state }` or `{ ok: false, error }` and never throw for illegal moves; `createGame` and `createBoard` throw on invalid setup.
 - Word validity comes only from the injected `Dictionary`; cell behaviour only from the injected `CellTypeRegistry`.
-- Letters carry no point values. Do not add Scrabble tile values, bag counts, or premium-square scoring.
+- In the Lexcraft pack letters carry no point values. Do not add Scrabble tile values, bag counts, or premium-square scoring to it. Only the `scrabble-like` pack (its own `DESIGN.md` section, plan unit C) may have letter values, blanks and bonuses.
+- Packs implement `RulePack` (`packs/types.ts`): pure and immutable, `{ ok: false }` instead of throwing for illegal moves, randomness only via `env.random`, `deserialize(serialize(s))` deep-equal, bad saved data rejected not thrown. The shared schema and `packs/shared` are frozen after unit A; a change goes through the conductor. The existing `__tests__/game.test.ts`, `board.test.ts`, `board-edit.test.ts` and `dictionary.test.ts` are the behavior-freeze checks for Lexcraft and are not edited to make a refactor pass.
 - Word lists come in through the `WordListSource` port; core never fetches or reads files. Lookup keys always go through `normalizeWord` / `stripTones` (no second normalization). Tests use `createStubDictionary` when they need permissive acceptance and the committed lists (`readWordListFile` in `__tests__/helpers.ts`) for dictionary behaviour.
 - `rooms/` rules: commands are immutable and return `{ ok, room }` or `{ ok: false, error }` (never throw); time (`now`) and randomness (`Random`) are injected, and production tokens need a CSPRNG-backed `Random`. Moves reach the rules only through the `RoomEngine` port. Opponent racks, the bag letters and tokens must never appear in a `RoomView` (tests pin this); build snapshots only with `viewFor`. Room administration (expiry, Q3 End game, seats) is not a Lexcraft rule; do not add game rules here.
 - A change to a rule, table, or scoring formula must update `DESIGN.md` in the same change. The share payload indexes `DEFAULT_CELL_TYPES` in order, so reordering or inserting catalog entries breaks existing links (a test pins the order); append only, and revise the payload version if the bit width must grow past 8 types.
@@ -41,4 +44,5 @@ Lexcraft rules engine: plain TypeScript game model. Rules are defined in `DESIGN
 
 ## Child DOX Index
 
-No child docs.
+- `packs/AGENTS.md` — `RulePack` types, registry, shared placement geometry, the Lexcraft pack; its children own the Crossword and Scrabble-like packs
+- `rooms/` has no own doc (this file covers it)

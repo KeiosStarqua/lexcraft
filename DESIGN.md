@@ -6,7 +6,9 @@ Design for the Lexcraft **demo**. Decisions marked **Locked** are approved and m
 
 Lexcraft is a crossword-style board game. Players place words on a shared board so they interlock like a crossword. The board is customizable: size, layout, and special cells are configurable rather than fixed.
 
-It is **not** Scrabble. Lexcraft does not use Scrabble's tile bag, letter values, or premium-square scoring. Any rule not listed here is undecided and must be specified here before being implemented.
+It is **not** Scrabble. The Lexcraft game does not use Scrabble's tile bag, letter values, or premium-square scoring. Any rule not listed here is undecided and must be specified here before being implemented.
+
+The app is moving to several games on one shared board and session schema, each a pluggable **rule pack** (see "Modes and rule packs"). Everything in "Locked decisions (demo)" is the **Lexcraft pack**. Other packs follow their own sections and never change the Lexcraft rules.
 
 ## Goals
 
@@ -116,6 +118,9 @@ Letter frequency tables (copies in the bag):
   - v1 stores built-in registry ids only; custom cell type definitions are not part of v1.
   - Core API: `serializeBoard(board)` and `parseBoard(input)` (JSON string or value; returns `{ ok, board }` or `{ ok: false, error }`).
   - The JSON does not require a start cell (a board in progress can be saved); playing one does.
+- Board JSON **v2** (multi-mode, Unit A): `{ "version": 2, "pack": "lexcraft", "width": 15, "height": 15, "cells": [...], "config": {}, "data": null }`. `parseBoard` / `parseBoardFile` accept v1 (a Lexcraft board with an empty config) and v2; `serializeBoard` still writes v1, and `serializeBoardFile` writes v1 for a Lexcraft board with the default config and v2 only for another pack or a non-default config or data, so existing files and the editor round-trip are byte-identical. Unknown pack ids, versions, sizes, lengths and cell ids are rejected. `config` and `data` are checked by the pack, not by the file parser. The editor still writes v1.
+- Share payload **v2** (multi-mode, Unit A): the v1 bytes with a pack byte after the version, `[2, pack, width, height, ...cells]`, where `pack` is the index in the pack id order (lexcraft, crossword, scrabble-like; append-only). `encodeBoardShare(board)` still writes v1; `encodeBoardShare(board, pack)` writes v2 for a pack other than lexcraft. v1 links keep decoding (to a Lexcraft board). `decodeBoardSharePayload` returns the pack; `decodeBoardShare` returns only the board. At most 319 characters (25×25) for v2. A v1 payload is a plain board and plays in any mode; a v2 payload only plays in its own mode.
+- Session snapshot **v1** (schema and round-trip only; there is no "resume saved game" screen): `{ "format": "lexcraft.session", "version": 1, "pack": "lexcraft", "setup": {...}, "state": {...} }`, where `state` is the pack's `serialize` output. Core API: `toSessionSnapshot`, `fromSessionSnapshot`.
 
 #### Board editor (Locked for the demo)
 
@@ -138,9 +143,38 @@ Letter frequency tables (copies in the bag):
 
 - AI opponents or AI variants (planned later).
 - Native mobile or desktop apps.
-- Scrabble clones or Scrabble rules.
+- Scrabble clones or Scrabble rules in the Lexcraft game. (A separate, genre-inspired pack is planned; see "Pack: Scrabble-like". It is not implemented yet and is never Lexcraft branding.)
 - Accounts and matchmaking (except the temporary demo rooms, which have no accounts and list open rooms per venue only).
 - Online multiplayer, except the temporary demo rooms.
+
+## Modes and rule packs
+
+Plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`. Keios decided: one shared board/session schema, pluggable rule packs, Lexcraft stays pack #1 with its behavior frozen. Each pack section below has one owner so edits do not collide.
+
+- **Shared schema** (`src/core/schema`): `PackId` (`lexcraft`, `crossword`, `scrabble-like`; append-only order), `Tile` (`letter`, optional `blank` and `value`; only the Scrabble-like pack may set them), `SessionSetup`, `SessionEnvelope` (players, scores, current player, status, winners, turn, plus the pack's own state), the closed `MoveEvent` set, and the session snapshot. Board cells are unchanged: the catalog is append-only and no new ids are added, so share payload v1 stays valid.
+- **`RulePack`** (`src/core/packs/types.ts`): `defaultConfig`, `parseConfig`, `validateSetup`, `dictionaryNeeds`, `createState`, `validateMove`, `applyMove`, `scoreMove`, `legalMoveKinds`, `isFinished`, `serialize`, `deserialize`, plus capabilities (label, summary, player range, features) and `turnFlow`. Packs are pure and immutable, take randomness only from `env.random`, word validity only from the injected `Dictionary`, cell behavior only from the `CellTypeRegistry`, and never throw on illegal moves. The registry (`src/core/packs/registry.ts`) holds all three packs; Crossword and Scrabble-like are stubs that fail `validateSetup` with "not implemented".
+- **Play UI** (`src/features/play`): `/play` is pack-driven through `PackUi` (HUD, controls, board data, tap routing, a pure reducer) loaded lazily from `pack-ui-registry.ts`. `/play?mode=<lexcraft|crossword|scrabble-like>`; `mode` defaults to `lexcraft`, so every existing link keeps working. `puzzle=<sample-id>` is reserved for Crossword samples. A mode that is not implemented yet shows "Cannot start the game".
+- **Board renderer** gained optional extension points (no-ops when absent): `BoardView.cornerLabels` (corner numbers) and `highlights` (tinted cell sets); `BoardTiles.values` (letter subscripts), `marks` (ok/wrong overlays) and `cursor` (cell-select outline). The plan called the corner numbers `labels`, which already means the centre cell mark, so the field is `cornerLabels`.
+
+### Pack: Lexcraft
+
+Owner: Unit A (done). The whole "Locked decisions (demo)" part of this file is this pack: 7-tile racks, shared bag, place/exchange/pass, count-based scoring with cell multipliers, start cell, dictionary OR across selected languages, game end rules, no letter values, no blanks. Config is `{}` (nothing configurable yet). `lexcraftPack.applyMove` is checked against the pre-refactor `placeMove` / `exchangeTiles` / `passTurn` by a golden test. The Lexcraft pack never gets letter values, blanks, a full-rack bonus or any other rule from another pack.
+
+### Pack: Crossword
+
+Owner: Unit B. **Not implemented** (registered stub). Proposed in the plan, not decided: solo solve-the-puzzle mode on `blocked`/`plain` cells with a puzzle in `SessionSetup.data`, check and reveal moves, no dictionary. Open questions Q1, Q2 and Q9 of the plan apply; the owner records answers here as Proposed and flips them to Locked only after Keios approves.
+
+### Pack: Scrabble-like
+
+Owner: Unit C. **Not implemented** (registered stub). "Scrabble-like" is an internal pack id only. It is a genre-inspired rack-and-premium word game that may use letter values, blanks and a full-rack bonus, and its rules are never presented as Lexcraft rules. The UI label is undecided (plan Q3, proposed "Word Rack"). Open questions Q3 to Q8 of the plan apply; the owner records answers here as Proposed and flips them to Locked only after Keios approves.
+
+### Mode picker
+
+Owner: Unit D. **Not implemented.** URL contract introduced by Unit A: `/play?mode=<id>` (default `lexcraft`), `/play?mode=crossword&puzzle=<sample-id>`, `/new-game?mode=<id>` (preselect; Unit D implements the page behavior).
+
+### Final checklist
+
+Owner: Unit E (not started).
 
 ## Temporary demo rooms
 
@@ -174,7 +208,7 @@ All locked by Keios on 2026-10-27.
 - **Game board rendering:** Phaser 3, used for the board (rendering, pan/zoom, input, animation).
 - **App UI and data:** TanStack (Router for navigation, Query for async state, others only if needed) for menus, settings, and board editor screens.
 - **Separation:** the rules engine is plain TypeScript, independent of Phaser and the UI. It holds game state, move validation, and scoring, so it can be tested alone and reused later (e.g. by AI).
-- **Engine API:** `createGame(setup, { dictionary, cellTypes?, random? })` returns an immutable `GameState` (board, letters grid, bag, racks, scores, current player, status, pass streak, winners). `placeMove`, `exchangeTiles` and `passTurn` return `{ ok: true, state }` or `{ ok: false, error }` and never mutate.
+- **Engine API:** `createGame(setup, { dictionary, cellTypes?, random? })` returns an immutable `GameState` (board, letters grid, bag, racks, scores, current player, status, pass streak, winners). `placeMove`, `exchangeTiles` and `passTurn` return `{ ok: true, state }` or `{ ok: false, error }` and never mutate. They live in `src/core/packs/lexcraft` and `src/core/game` re-exports them; the same game is also reachable through `lexcraftPack` (a `RulePack`, see "Modes and rule packs").
 - **Test runner:** `bun:test` (`bun test`), tests in `src/core/__tests__`.
 - **Platform:** mobile web / PWA first.
 - **Package manager:** bun.
