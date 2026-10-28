@@ -10,13 +10,16 @@ export const DEFAULT_DEV_ORIGIN = 'http://localhost:3000'
 export const DEFAULT_DATA_DIR = '/data'
 export const DEFAULT_DEV_DATA_DIR = '.data/account'
 export const DEFAULT_AVATAR_DAILY_CAP = 150
+/** A variable, not a constant: provider model names get retired (research 2026-10-28). */
+export const DEFAULT_AVATAR_MODEL = 'gemini-nano-banana-2.1'
 /** Better Auth refuses a secret shorter than this in production; so do we. */
 export const MIN_SECRET_LENGTH = 32
 /** Session lifetime and refresh period (plan 4.1). */
 export const SESSION_TTL_SEC = 90 * 24 * 60 * 60
 export const SESSION_REFRESH_SEC = 24 * 60 * 60
 
-export type AvatarProvider = 'gemini' | 'off'
+/** `fake` is the dev-only procedural stand-in (needs `LEXCRAFT_DEV=1`). */
+export type AvatarProvider = 'gemini' | 'off' | 'fake'
 
 export interface ServiceConfig {
   readonly port: number
@@ -36,8 +39,8 @@ export interface ServiceConfig {
   readonly internalToken: string | null
   /** Folder of the SQLite file (`account.db`) and the `backups/` snapshots. */
   readonly dataDir: string
-  /** Read here so the avatar unit (V1) needs no config change. */
   readonly avatarProvider: AvatarProvider
+  readonly avatarModel: string
   readonly avatarDailyCap: number
   readonly geminiApiKey: string | null
 }
@@ -120,7 +123,8 @@ export function loadConfig(env: Env): ServiceConfig {
   }
 
   const rawProvider = text(env.AVATAR_PROVIDER) ?? 'off'
-  if (rawProvider !== 'gemini' && rawProvider !== 'off') throw new ConfigError(`AVATAR_PROVIDER is not valid: ${rawProvider}`)
+  if (rawProvider !== 'gemini' && rawProvider !== 'off' && rawProvider !== 'fake') throw new ConfigError(`AVATAR_PROVIDER is not valid: ${rawProvider}`)
+  if (rawProvider === 'fake' && !dev) throw new ConfigError('AVATAR_PROVIDER=fake needs LEXCRAFT_DEV=1')
   const rawCap = text(env.AVATAR_DAILY_CAP)
   const avatarDailyCap = rawCap === undefined ? DEFAULT_AVATAR_DAILY_CAP : Number(rawCap)
   if (!Number.isInteger(avatarDailyCap) || avatarDailyCap < 0) throw new ConfigError(`AVATAR_DAILY_CAP is not valid: ${rawCap}`)
@@ -138,6 +142,7 @@ export function loadConfig(env: Env): ServiceConfig {
     internalToken: secret('ACCOUNT_INTERNAL_TOKEN', env.ACCOUNT_INTERNAL_TOKEN),
     dataDir: text(env.DATA_DIR) ?? (dev ? DEFAULT_DEV_DATA_DIR : DEFAULT_DATA_DIR),
     avatarProvider: rawProvider,
+    avatarModel: text(env.AVATAR_MODEL) ?? DEFAULT_AVATAR_MODEL,
     avatarDailyCap,
     geminiApiKey: text(env.GEMINI_API_KEY) ?? null,
   }
