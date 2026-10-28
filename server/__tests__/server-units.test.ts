@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { DictionaryLoadError, createRoomCode, createToken, type RoomEngine } from '@/core'
+import { DictionaryLoadError, bytesToBase64Url, createRoomCode, createToken, type RoomEngine } from '@/core'
 import { ConfigError, DEFAULT_DICTIONARY_DIR, loadConfig } from '../config'
 import { createDictionaryStore, createFsWordListSource } from '../dictionaries'
 import { createCsprngRandom } from '../random'
 import { createRoomEngine } from '../room-engine'
+import { createTicketVerifier } from '../ticket-verifier'
 
 describe('loadConfig', () => {
   test('production defaults', () => {
@@ -36,6 +37,14 @@ describe('loadConfig', () => {
       allowedOrigins: ['https://a.test', 'https://b.test/'],
       dictionaryDir: '/words',
     })
+  })
+
+  test('ACCOUNT_TICKET_SECRET is optional: absent means no ticketSecret key at all', () => {
+    expect('ticketSecret' in loadConfig({})).toBe(false)
+    expect('ticketSecret' in loadConfig({ ACCOUNT_TICKET_SECRET: '   ' })).toBe(false)
+    const secret = 'x'.repeat(32)
+    expect(loadConfig({ ACCOUNT_TICKET_SECRET: ` ${secret} ` }).ticketSecret).toBe(secret)
+    expect(() => loadConfig({ ACCOUNT_TICKET_SECRET: 'short' })).toThrow(ConfigError)
   })
 
   test('bad values are rejected', () => {
@@ -85,5 +94,32 @@ describe('dictionary store and room engine', () => {
     expect(started.ok).toBe(true)
     if (started.ok) expect(started.game.racks.map((rack) => rack.length)).toEqual([7, 7])
     await expect(store.ensure(['fr'])).rejects.toThrow()
+  })
+})
+
+describe('createTicketVerifier', () => {
+  const secret = 'v'.repeat(32)
+  const sign = async (message: string, key: string): Promise<string> => {
+    const imported = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    return bytesToBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', imported, new TextEncoder().encode(message))))
+  }
+  const ticket = async (exp: number, key = secret): Promise<string> => {
+    const body = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({ uid: 'user_1', avatar: null, exp })))
+    return `v1.${body}.${await sign(`v1.${body}`, key)}`
+  }
+
+  test('accepts a ticket signed with the shared secret and returns the user and avatar', async () => {
+    const now = 1_700_000_000_000
+    const verifier = createTicketVerifier(secret, () => now)
+    expect(await verifier.verify(await ticket(now / 1000 + 30))).toEqual({ ok: true, userId: 'user_1', avatar: null })
+  })
+
+  test('refuses expired, wrongly signed and malformed tickets without throwing', async () => {
+    const now = 1_700_000_000_000
+    const verifier = createTicketVerifier(secret, () => now)
+    expect(await verifier.verify(await ticket(now / 1000 - 1))).toEqual({ ok: false })
+    expect(await verifier.verify(await ticket(now / 1000 + 30, 'w'.repeat(32)))).toEqual({ ok: false })
+    expect(await verifier.verify(await ticket(now / 1000 + 3600))).toEqual({ ok: false }) // lifetime too long
+    for (const bad of ['', 'x', 'a.b.c', 'v1..', 'v1.e30.!!!']) expect(await verifier.verify(bad)).toEqual({ ok: false })
   })
 })

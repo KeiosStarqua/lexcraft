@@ -15,7 +15,9 @@ import {
   startRoom,
   submitMove,
   viewFor,
+  type AvatarId,
   type ClientMessage,
+  type JoinMessage,
   type Random,
   type Room,
   type RoomEngine,
@@ -27,6 +29,7 @@ import {
 } from '@/core'
 import type { DictionaryStore } from './dictionaries'
 import { silentLogger, type Logger } from './logger'
+import type { TicketVerifier } from './ticket-verifier'
 
 /**
  * In-memory rooms store and the rules of the wire protocol. Transport-neutral:
@@ -41,6 +44,12 @@ import { silentLogger, type Logger } from './logger'
 export interface Connection {
   send(text: string): void
   close(code?: number, reason?: string): void
+}
+
+/** Who a new seat belongs to: resolved from a verified ticket, or a guest. */
+interface Identity {
+  readonly userId: string | null
+  readonly avatar: AvatarId | null
 }
 
 /** Close codes (application range 4000+). */
@@ -81,6 +90,11 @@ export interface RoomsServiceOptions {
   readonly now?: () => number
   readonly logger?: Logger
   readonly limits?: Partial<ServiceLimits>
+  /**
+   * Verifies join tickets (plan unit A4). Absent when `ACCOUNT_TICKET_SECRET` is
+   * not set: a join that carries a ticket is then treated as a guest join.
+   */
+  readonly tickets?: TicketVerifier
 }
 
 /** One open socket of a room. */
@@ -90,6 +104,10 @@ export interface Session {
   token: string | null
   /** Replaced by a newer socket of the same seat: its close is ignored. */
   detached: boolean
+  /** A join is waiting for its ticket check; a second `join` meanwhile is refused. */
+  joining: boolean
+  /** The socket was dropped (a ticket check that finishes afterwards does nothing). */
+  closed: boolean
   windowStart: number
   windowCount: number
   readonly conn: Connection
@@ -131,7 +149,7 @@ export interface RoomsService {
 }
 
 export function createRoomsService(options: RoomsServiceOptions): RoomsService {
-  const { engine, dictionaries, random } = options
+  const { engine, dictionaries, random, tickets } = options
   const now = options.now ?? Date.now
   const log = options.logger ?? silentLogger
   const limits: ServiceLimits = { ...DEFAULT_LIMITS, ...options.limits }
@@ -170,6 +188,7 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
   }
 
   function dropSession(session: Session, code?: number, reason?: string): void {
+    session.closed = true
     if (session.joinTimer) clearTimeout(session.joinTimer)
     session.joinTimer = null
     const set = sessions.get(session.code)
@@ -279,6 +298,8 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
       code,
       token: null,
       detached: false,
+      joining: false,
+      closed: false,
       windowStart: now(),
       windowCount: 0,
       conn,
@@ -305,8 +326,15 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
     return session
   }
 
-  function handleJoin(session: Session, message: Extract<ClientMessage, { type: 'join' }>): void {
-    if (session.token !== null) {
+  /**
+   * Guest identity of a join: no account, and at most the avatar id the guest
+   * brought along. Also the identity of a join whose ticket cannot be checked
+   * because no secret is configured (documented in `server/AGENTS.md`).
+   */
+  const guestIdentity = (message: JoinMessage): Identity => ({ userId: null, avatar: message.avatarId ?? null })
+
+  function handleJoin(session: Session, message: JoinMessage): void {
+    if (session.token !== null || session.joining) {
       sendError(session, { code: 'bad-state', message: 'You have already joined this room' })
       return
     }
@@ -316,7 +344,50 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
       dropSession(session, CLOSE_REFUSED, 'room-not-found')
       return
     }
-    const result = joinRoom(room, { nickname: message.nickname, token: message.token }, { now: now(), random })
+    // A seat token needs no ticket: a returning seat keeps the identity it was given.
+    const returning = message.token !== undefined && room.players.some((player) => player.token === message.token)
+    if (message.ticket === undefined || returning) {
+      finishJoin(session, message, guestIdentity(message))
+      return
+    }
+    if (!tickets) {
+      log('rooms.ticket.ignored', { code: session.code })
+      finishJoin(session, message, guestIdentity(message))
+      return
+    }
+    session.joining = true
+    const ticket = message.ticket
+    void tickets
+      .verify(ticket)
+      .catch((): { ok: false } => ({ ok: false }))
+      .then((result) => {
+        session.joining = false
+        if (session.closed) return
+        if (!result.ok) {
+          // The socket stays open so the client can send `join` again without the ticket (guest).
+          sendError(session, { code: 'ticket-invalid', message: 'Your sign-in could not be checked. Try again or join as a guest' })
+          return
+        }
+        finishJoin(session, message, { userId: result.userId, avatar: result.avatar })
+      })
+      .catch(() => {
+        log('rooms.join.failed', { code: session.code })
+        sendError(session, { code: 'server-busy', message: 'The server is busy. Try again in a few minutes' })
+      })
+  }
+
+  function finishJoin(session: Session, message: JoinMessage, identity: Identity): void {
+    const room = rooms.get(session.code)
+    if (!room) {
+      sendError(session, { code: 'room-not-found', message: 'Room not found' })
+      dropSession(session, CLOSE_REFUSED, 'room-not-found')
+      return
+    }
+    const result = joinRoom(
+      room,
+      { nickname: message.nickname, token: message.token, userId: identity.userId, avatar: identity.avatar },
+      { now: now(), random },
+    )
     if (!result.ok) {
       sendError(session, result.error)
       dropSession(session, CLOSE_REFUSED, result.error.code)

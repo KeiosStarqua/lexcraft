@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
+  bytesToBase64Url,
+  createAvatarId,
   createDefaultBoard,
   createGame,
   createLanguageDictionary,
   createSeededRandom,
+  createTicketPayload,
+  encodeTicket,
   exchangeTiles,
   parseClientMessage,
   passTurn,
@@ -13,10 +17,12 @@ import {
   type RoomListing,
   type RoomView,
   type ServerMessage,
+  type TicketSigner,
 } from '@/core'
 import { DEFAULT_DICTIONARY_DIR, type ServerConfig } from '../config'
 import { createDictionaryStore, createFsWordListSource, type DictionaryStore } from '../dictionaries'
 import { startRoomsServer, type RunningServer, type ServerDeps } from '../server'
+import type { TicketVerifier } from '../ticket-verifier'
 
 /**
  * Integration tests for the rooms server (plan R2): a real Bun server on an
@@ -616,3 +622,205 @@ describe('expiry', () => {
     expect(closed.version).toBeGreaterThan(dropped.version)
   })
 })
+
+// ---------------------------------------------------------------- identity (plan unit A4)
+
+const TICKET_SECRET = 'a-test-ticket-secret-of-32-chars!!'
+const AVATAR_A = createAvatarId(new Uint8Array(16).fill(1))
+const AVATAR_B = createAvatarId(new Uint8Array(16).fill(2))
+const USER_ID = 'user_Abc123-secret'
+
+/** Mints tickets like the account service does: HMAC-SHA256 over the signing input. */
+async function signerFor(secret: string): Promise<TicketSigner> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+    'verify',
+  ])
+  return {
+    async sign(message) {
+      return bytesToBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))))
+    },
+    verify: () => Promise.resolve(false),
+  }
+}
+
+async function mintTicket(
+  options: { uid?: string; avatar?: typeof AVATAR_A | null; secret?: string; issuedAt?: number } = {},
+): Promise<string> {
+  const payload = createTicketPayload(options.uid ?? USER_ID, options.avatar === undefined ? AVATAR_A : options.avatar, options.issuedAt ?? Date.now())
+  const ticket = await encodeTicket(payload, await signerFor(options.secret ?? TICKET_SECRET))
+  if (!ticket.ok) throw new Error(ticket.error)
+  return ticket.value
+}
+
+function joinWith(client: Client, nickname: string, extra: Record<string, unknown> = {}): void {
+  client.send({ type: 'join', nickname, ...extra })
+}
+
+describe('identity: tickets and avatars', () => {
+  const bootWithSecret = (deps: ServerDeps = {}) => boot(deps, { ticketSecret: TICKET_SECRET })
+
+  test('a valid ticket binds the seat and the view shows the ticket avatar id, never the user id', async () => {
+    const server = bootWithSecret()
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    const b = await connect(server, code)
+    joinWith(a, 'An', { ticket: await mintTicket({ avatar: AVATAR_A }) })
+    const joinedA = await a.next('joined')
+    expect(joinedA.view.players).toMatchObject([{ seat: 0, nickname: 'An', avatar: AVATAR_A }])
+    // A guest next to a signed-in player: no avatar of its own.
+    const joinedB = await join(b, 'Binh')
+    expect(joinedB.view.players.map((p) => p.avatar)).toEqual([AVATAR_A, null])
+    const viewA = await a.view()
+    for (const text of [JSON.stringify(joinedA), JSON.stringify(joinedB), JSON.stringify(viewA)]) {
+      expect(text).not.toContain(USER_ID)
+      expect(text).not.toContain('ticket')
+      expect(text).not.toContain('userId')
+    }
+  })
+
+  test('a ticket without an avatar gives a seat without one, and its avatar wins over a guest avatarId', async () => {
+    const server = bootWithSecret()
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    joinWith(a, 'An', { ticket: await mintTicket({ avatar: null }), avatarId: AVATAR_B })
+    expect((await a.next('joined')).view.players[0]?.avatar).toBeNull()
+    const b = await connect(server, code)
+    joinWith(b, 'Binh', { ticket: await mintTicket({ uid: 'other_user', avatar: AVATAR_A }), avatarId: AVATAR_B })
+    expect((await b.next('joined')).view.players[1]?.avatar).toBe(AVATAR_A)
+  })
+
+  test('an expired ticket is ticket-invalid, the socket stays open, and a plain join then seats a guest', async () => {
+    const server = bootWithSecret()
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    joinWith(a, 'An', { ticket: await mintTicket({ issuedAt: Date.now() - 120_000 }) })
+    const refused = await a.next('error')
+    expect(refused.code).toBe('ticket-invalid')
+    expect(refused.message).not.toContain(USER_ID)
+    expect(await list(server)).toEqual([]) // nobody seated yet
+    joinWith(a, 'An')
+    expect((await a.next('joined')).view.players[0]).toMatchObject({ nickname: 'An', avatar: null })
+  })
+
+  test.each([
+    ['forged (wrong secret)', async () => mintTicket({ secret: 'another-secret-of-at-least-32-chars!!' })],
+    ['garbage', async () => 'not.a.ticket'],
+    ['tampered payload', async () => {
+      const [version, , signature] = (await mintTicket()).split('.')
+      const payload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({ uid: 'victim', avatar: null, exp: Math.floor(Date.now() / 1000) + 30 })))
+      return `${version}.${payload}.${signature}`
+    }],
+  ])('a %s ticket is ticket-invalid and seats nobody', async (_name, make) => {
+    const server = bootWithSecret()
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    joinWith(a, 'Eve', { ticket: await make() })
+    expect((await a.next('error')).code).toBe('ticket-invalid')
+    expect(server.service.stats().sessions).toBe(1)
+    expect(await list(server)).toEqual([])
+  })
+
+  test('no secret configured: a ticket is ignored and the join is a guest join (not a crash)', async () => {
+    const logs: string[] = []
+    const server = boot({ logger: (event) => void logs.push(event) })
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    joinWith(a, 'An', { ticket: await mintTicket(), avatarId: AVATAR_B })
+    const joined = await a.next('joined')
+    expect(joined.view.players[0]).toMatchObject({ nickname: 'An', avatar: AVATAR_B })
+    expect(logs).toContain('rooms.ticket.ignored')
+  })
+
+  test('a guest avatarId is passed through to every seat; a join without one is unchanged', async () => {
+    const server = boot()
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    const b = await connect(server, code)
+    joinWith(a, 'An', { avatarId: AVATAR_B })
+    expect((await a.next('joined')).view.players[0]?.avatar).toBe(AVATAR_B)
+    const joinedB = await join(b, 'Binh')
+    expect(joinedB.view.players.map((p) => p.avatar)).toEqual([AVATAR_B, null])
+    expect((await a.view()).players.map((p) => p.avatar)).toEqual([AVATAR_B, null])
+  })
+
+  test('a malformed guest avatarId is dropped and the guest still sits down', async () => {
+    const server = boot()
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    joinWith(a, 'An', { avatarId: 'not-an-avatar-id' })
+    expect((await a.next('joined')).view.players[0]?.avatar).toBeNull()
+  })
+
+  test('rejoin by seat token needs no ticket, ignores a bad one, and keeps the seat avatar', async () => {
+    const server = bootWithSecret()
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    joinWith(a, 'An', { ticket: await mintTicket({ avatar: AVATAR_A }) })
+    const joinedA = await a.next('joined')
+    const b = await connect(server, code)
+    await join(b, 'Binh')
+    await a.view()
+
+    const again = await connect(server, code)
+    joinWith(again, 'ignored', { token: joinedA.token })
+    const rejoined = await again.next('joined')
+    expect(rejoined.token).toBe(joinedA.token)
+    expect(rejoined.view.mySeat).toBe(0)
+    expect(rejoined.view.players[0]?.avatar).toBe(AVATAR_A)
+
+    // A stale or forged ticket next to a valid token changes nothing.
+    const third = await connect(server, code)
+    joinWith(third, 'ignored', { token: joinedA.token, ticket: 'garbage', avatarId: AVATAR_B })
+    const rejoinedAgain = await third.next('joined')
+    expect(rejoinedAgain.view.players[0]?.avatar).toBe(AVATAR_A)
+  })
+
+  const gatedVerifier = () => {
+    const gate = deferred()
+    const verifier: TicketVerifier = {
+      async verify() {
+        await gate.promise
+        return { ok: true, userId: USER_ID, avatar: AVATAR_A }
+      },
+    }
+    return { gate, verifier }
+  }
+
+  test('a second join while the ticket is being checked is refused, then the first completes', async () => {
+    const { gate, verifier } = gatedVerifier()
+    const server = boot({ tickets: verifier })
+    const code = await newRoomCode(server)
+    const a = await connect(server, code)
+    joinWith(a, 'An', { ticket: 'anything' })
+    joinWith(a, 'An again')
+    expect((await a.next('error')).code).toBe('bad-state')
+    gate.resolve()
+    const joined = await a.next('joined')
+    expect(joined.view.players).toMatchObject([{ nickname: 'An', avatar: AVATAR_A }])
+  })
+
+  test('a socket that closes while its ticket is being checked seats nobody', async () => {
+    const { gate, verifier } = gatedVerifier()
+    const server = boot({ tickets: verifier })
+    const code = await newRoomCode(server)
+    const g = await connect(server, code)
+    joinWith(g, 'Ghost', { ticket: 'anything' })
+    await g.sync()
+    g.ws.close()
+    await g.closed
+    for (let i = 0; i < 100 && server.service.stats().sessions > 0; i += 1) await sleep(10)
+    expect(server.service.stats().sessions).toBe(0) // the server has seen the close
+    gate.resolve()
+    await sleep(50)
+    expect(await list(server)).toEqual([])
+    const next = await connect(server, code)
+    expect((await join(next, 'An')).view.mySeat).toBe(0)
+  })
+})
+
+function deferred() {
+  let resolve: () => void = () => {}
+  const promise = new Promise<void>((r) => (resolve = r))
+  return { promise, resolve }
+}

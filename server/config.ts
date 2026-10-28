@@ -1,12 +1,17 @@
 /**
  * Environment of the rooms server. Only these variables are read:
- * `PORT`, `HOST`, `ALLOWED_ORIGINS`, `DICTIONARY_DIR`, and `LEXCRAFT_DEV=1`
- * (dev defaults: `127.0.0.1:3021`, plus the Vite dev origin).
+ * `PORT`, `HOST`, `ALLOWED_ORIGINS`, `DICTIONARY_DIR`, `LEXCRAFT_DEV=1`
+ * (dev defaults: `127.0.0.1:3021`, plus the Vite dev origin) and the optional
+ * `ACCOUNT_TICKET_SECRET` (plan unit A4): the same value as the account
+ * service, which lets the server verify the room tickets of signed-in players.
+ * Unset, every join is a guest join and a ticket is ignored.
  */
 
 export const DEFAULT_PORT = 3021
 export const DEFAULT_SITE_ORIGIN = 'https://lexcraft.openfarmgroup.com'
 export const DEFAULT_DICTIONARY_DIR = 'public/dictionaries'
+/** Same minimum as the account service, so a weak shared secret is refused on both sides. */
+export const MIN_TICKET_SECRET_LENGTH = 32
 
 export interface ServerConfig {
   readonly port: number
@@ -15,6 +20,8 @@ export interface ServerConfig {
   /** Exact origins allowed to open a WebSocket or POST. */
   readonly allowedOrigins: readonly string[]
   readonly dictionaryDir: string
+  /** Shared HMAC key of room tickets; absent = tickets are not verified (guest joins only). Never logged. */
+  readonly ticketSecret?: string
 }
 
 export class ConfigError extends Error {
@@ -50,11 +57,17 @@ export function loadConfig(env: Env): ServerConfig {
     }
   }
 
+  const ticketSecret = text(env.ACCOUNT_TICKET_SECRET)
+  if (ticketSecret !== undefined && ticketSecret.length < MIN_TICKET_SECRET_LENGTH) {
+    throw new ConfigError(`ACCOUNT_TICKET_SECRET must be at least ${MIN_TICKET_SECRET_LENGTH} characters`)
+  }
+
   return {
     port,
     hostname,
     dev,
     allowedOrigins: origins,
     dictionaryDir: text(env.DICTIONARY_DIR) ?? DEFAULT_DICTIONARY_DIR,
+    ...(ticketSecret === undefined ? {} : { ticketSecret }),
   }
 }

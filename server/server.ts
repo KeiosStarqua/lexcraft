@@ -6,6 +6,7 @@ import { createConsoleLogger, type Logger } from './logger'
 import { createCsprngRandom } from './random'
 import { createRoomEngine } from './room-engine'
 import { createRoomsService, type RoomsService, type ServiceLimits } from './rooms-service'
+import { createTicketVerifier, type TicketVerifier } from './ticket-verifier'
 import { createWsHandlers, upgradeToRoom, type WsData } from './transport/ws'
 
 /**
@@ -26,6 +27,8 @@ export interface ServerDeps {
   readonly now?: () => number
   readonly logger?: Logger
   readonly limits?: Partial<ServiceLimits>
+  /** Ticket verifier. Defaults to one built from `config.ticketSecret`, or none when it is unset (guest joins only). */
+  readonly tickets?: TicketVerifier
   /** Sweep period; defaults to one minute. */
   readonly sweepIntervalMs?: number
 }
@@ -48,6 +51,9 @@ export function startRoomsServer(config: ServerConfig, deps: ServerDeps = {}): R
     now: deps.now,
     logger: deps.logger ?? createConsoleLogger(deps.now),
     limits: deps.limits,
+    tickets:
+      deps.tickets ??
+      (config.ticketSecret === undefined ? undefined : createTicketVerifier(config.ticketSecret, deps.now)),
   })
   const origins = createOriginPolicy(config.allowedOrigins, config.dev)
 

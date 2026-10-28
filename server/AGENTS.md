@@ -7,16 +7,17 @@ Temporary demo rooms server for the Beer House pilot (plan R2: `docs/plans/2026-
 ## Ownership
 
 - `main.ts` — entrypoint: env → config, warms the en/vi word lists, starts the server, handles SIGTERM/SIGINT
-- `config.ts` — `loadConfig(env)`; reads only `PORT` (3021), `HOST` (`0.0.0.0`; `127.0.0.1` in dev), `ALLOWED_ORIGINS` (default `https://lexcraft.openfarmgroup.com`), `DICTIONARY_DIR` (default `public/dictionaries`), `LEXCRAFT_DEV=1`
+- `config.ts` — `loadConfig(env)`; reads only `PORT` (3021), `HOST` (`0.0.0.0`; `127.0.0.1` in dev), `ALLOWED_ORIGINS` (default `https://lexcraft.openfarmgroup.com`), `DICTIONARY_DIR` (default `public/dictionaries`), `LEXCRAFT_DEV=1`, and the optional `ACCOUNT_TICKET_SECRET` (at least 32 characters, the same value as the account service; unset = tickets are not verified, nothing else changes; the value is never logged)
 - `server.ts` — composition root `startRoomsServer(config, deps)` (`Bun.serve`, sweep timer); tests inject dictionaries, seeded randoms, clock, logger, limits
 - `http.ts` — `/api/healthz`, `GET /api/rooms?venue=`, `POST /api/rooms`, the `Origin` policy
 - `transport/ws.ts` — the only file that knows the Bun WebSocket API (upgrade handshake, Origin check, 8 KB payload cap, idle timeout)
 - `rooms-service.ts` — in-memory store, per-seat session fan-out, message and create rate limits, join timeout, expiry sweep; transport-neutral (`Connection` = `send`/`close`)
 - `room-engine.ts` — THE adapter to the rules (`createGame` / `placeMove` / `exchangeTiles` / `passTurn`); the only server file that calls them
 - `dictionaries.ts` — fs-backed `WordListSource` and the per-language `DictionaryStore`
+- `ticket-verifier.ts` — `createTicketVerifier(secret, now)`: local HMAC-SHA256 check of a room ticket through the core `verifyTicket` / `TicketSigner` port (plan unit A4); `{ ok: false }` carries no detail
 - `random.ts` — CSPRNG-backed `Random` (`crypto.getRandomValues`)
 - `logger.ts` — one-line JSON logs
-- `__tests__/` — `rooms-server.test.ts` (integration: real server, real WebSockets) and `server-units.test.ts`
+- `__tests__/` — `rooms-server.test.ts` (integration: real server, real WebSockets, including the ticket and avatar cases) and `server-units.test.ts`
 
 ## Local Contracts
 
@@ -28,7 +29,8 @@ Temporary demo rooms server for the Beer House pilot (plan R2: `docs/plans/2026-
 - Limits: frames over 8 KB closed; 20 messages per 10 s per socket (then closed); 30 room creations per 10 min per `CF-Connecting-IP` (raised from 5 for venue Wi-Fi behind one shared public IP, LEXC-14; spoofable if the origin is hit directly, accepted); 200 live rooms; a socket must `join` within 10 s.
 - Close codes: 1000 normal/left, 1008 rate limit, 4001 replaced by a newer socket of the same seat, 4002 join timeout, 4003 join refused.
 - Logs are one JSON line per event (room created/started/finished/closed/removed). Never log nicknames or tokens.
-- No outbound network calls, no secrets, no files written. State is lost on restart (accepted; plan 12.2).
+- Identity (Beer House Phase 1, unit A4): a `join` may carry a `ticket` (signed-in) and/or an `avatarId` (guest pass-through). A ticket is verified only for a new seat, locally with `ACCOUNT_TICKET_SECRET`; a join with a valid seat `token` ignores any ticket. Valid: the seat stores the ticket's `userId` (server-side only, never in a view, listing or log) and the ticket's avatar id. Expired, forged or malformed: error `ticket-invalid`, the socket stays open and no seat is taken, so the client resends `join` without the ticket (guest). No secret configured: a ticket is ignored and the join is a guest join (logged as `rooms.ticket.ignored`, never a crash). A join waiting for its ticket check refuses a second `join` (`bad-state`), and a socket dropped meanwhile seats nobody.
+- No outbound network calls (ticket checks are local; the account service only has to be up when a ticket is issued), no files written. The only secret is the optional `ACCOUNT_TICKET_SECRET`. State is lost on restart (accepted; plan 12.2).
 - No dependencies beyond Bun and `src/core`. Do not add any.
 - Port `3021` is claimed for this stack; deploy files live in `deploy/` (R4).
 
