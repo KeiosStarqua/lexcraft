@@ -42,5 +42,6 @@ Source of the Lexcraft demo app (TanStack Start in SPA mode, React, Phaser 3).
 - `core/AGENTS.md` — rules engine contracts and module layout
 - `features/play/AGENTS.md` — pack-driven play shell and `PackUi` (its children own the Crossword and Word Rack screens)
 - `features/game-setup/AGENTS.md` — `/new-game` mode picker and setup form, `/play` link builder
-- `features/account/AGENTS.md` — account chip, sign-in guard, `/account`, `/privacy` (client of `account/`; `shared/auth` and the `features/avatar` display stub are described in this file and there)
+- `features/account/AGENTS.md` — account chip, sign-in guard, `/account`, `/privacy` (client of `account/`; `shared/auth` is described in this file)
+- `features/avatar/AGENTS.md` — `Avatar` display and the `/avatar` studio (consent, crop, upload and polling, stock picker, guest record)
 - `features/rooms/AGENTS.md` — temporary demo rooms client (S1–S4, connection, viewer adapter)
