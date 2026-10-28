@@ -1,7 +1,7 @@
 import { errResult, okResult, type Result } from '../../schema/result'
 
 /**
- * Scrabble-like settings (plan 5.3; Q5 to Q8 Proposed in DESIGN.md). All
+ * Scrabble-like settings (plan 5.3; Q5 to Q8 Locked in DESIGN.md). All
  * numbers are data: nothing here is a Lexcraft rule.
  */
 export interface ScrabbleLikeConfig {

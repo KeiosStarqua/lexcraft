@@ -4,7 +4,7 @@ import type { Tile } from '../../schema/tile'
 
 /**
  * Tile tables of the Scrabble-like pack: distribution and per-letter points.
- * Pack data (plan Q4, Proposed): the Lexcraft pack has no letter values and
+ * Pack data (plan Q4, Locked): the Lexcraft pack has no letter values and
  * never reads this file. Numbers live here, not in `core/tiles`.
  */
 export interface LetterSpec {
@@ -32,7 +32,7 @@ export const BLANK_FACE = ''
 
 const spec = (count: number, value: number): LetterSpec => ({ count, value })
 
-/** English: a classic-style 100-tile distribution (98 letters + 2 blanks) and values (Q4, Proposed). */
+/** English: a classic-style 100-tile distribution (98 letters + 2 blanks) and values (Q4, Locked). */
 export const EN_TILES: TileTable = {
   A: spec(9, 1), B: spec(2, 3), C: spec(2, 3), D: spec(4, 2), E: spec(12, 1), F: spec(2, 4),
   G: spec(3, 2), H: spec(2, 4), I: spec(9, 1), J: spec(1, 8), K: spec(1, 5), L: spec(4, 1),
