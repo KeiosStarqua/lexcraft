@@ -143,7 +143,7 @@ Letter frequency tables (copies in the bag):
 
 - AI opponents or AI variants (planned later).
 - Native mobile or desktop apps.
-- Scrabble clones or Scrabble rules in the Lexcraft game. (A separate, genre-inspired pack exists; see "Pack: Scrabble-like". Its rules are Proposed and it is never Lexcraft branding.)
+- Scrabble clones or Scrabble rules in the Lexcraft game. (A separate, genre-inspired pack exists; see "Pack: Scrabble-like". Its Q3 to Q8 rules are Locked and it is never Lexcraft branding.)
 - Accounts and matchmaking (except the temporary demo rooms, which have no accounts and list open rooms per venue only).
 - Online multiplayer, except the temporary demo rooms.
 
@@ -162,7 +162,7 @@ Owner: Unit A (done). The whole "Locked decisions (demo)" part of this file is t
 
 ### Pack: Crossword
 
-Owner: Unit B. **Implemented** (plan section 5.2). Open questions below are **Proposed** (plan defaults), not Locked; Keios flips them.
+Owner: Unit B. **Implemented** (plan section 5.2). Open questions Q1, Q2 and Q9 below are **Locked** (Keios, 2026-10-28), set to the shipped plan defaults.
 
 Rules:
 
@@ -174,25 +174,25 @@ Rules:
 - The puzzle is solved when every white cell equals the solution (status `finished`, winner is the one player); a finished puzzle accepts no more moves. The result shows checks used and cells revealed. Revealed cells and checks do not stop a win.
 - UI: entry numbers in cell corners, selected entry tint, clue bar with previous / next clue, tap the selected cell again to switch across / down, on-screen keyboard of the puzzle alphabet plus physical keys (letters, arrows, Backspace, Tab, Space), Clues list, Check and Reveal sheets, solved panel. Wrong cells carry a slash, not only a colour.
 
-Proposed answers (plan section 6):
+Locked answers (plan section 6; Keios, 2026-10-28):
 
-- **Q1 players: Proposed, solo only (exactly 1 player).** Pass-and-play or co-op crossword is deferred.
-- **Q2 reveal: Proposed, included** (cell and entry), counted in the result summary.
-- **Q9 authoring: Proposed, no editor authoring.** Puzzles are hand-authored JSON (built-in samples or a Board file v2); the board editor stays Lexcraft / Scrabble-like painting.
+- **Q1 players: Locked, solo only (exactly 1 player).** Pass-and-play or co-op crossword is deferred.
+- **Q2 reveal: Locked, included** (cell and entry), counted in the result summary.
+- **Q9 authoring: Locked, no editor authoring.** Puzzles are hand-authored JSON (built-in samples or a Board file v2); the board editor stays Lexcraft / Scrabble-like painting.
 
 ### Pack: Scrabble-like
 
-Owner: Unit C. **Implemented; every number and rule below is Proposed**, none is Locked until Keios approves (plan Q3 to Q8). "Scrabble-like" is an internal pack id only: the UI label is **Word Rack**, and the pack is a genre-inspired rack-and-premium word game, never Lexcraft branding. Its rules are not Lexcraft rules; the Lexcraft pack still has no letter values, blanks, full-rack bonus or end adjustment (a test pins that Lexcraft scores for the same board and move stay count-based).
+Owner: Unit C. **Implemented; every number and rule below is Locked** (plan Q3 to Q8; Keios, 2026-10-28), set to the shipped defaults. A change to a number or rule needs Keios's say-so. "Scrabble-like" is an internal pack id only: the UI label is **Word Rack**, and the pack is a genre-inspired rack-and-premium word game, never Lexcraft branding. Its rules are not Lexcraft rules; the Lexcraft pack still has no letter values, blanks, full-rack bonus or end adjustment (a test pins that Lexcraft scores for the same board and move stay count-based).
 
 Shared with Lexcraft (the same placement geometry): one straight line, gaps filled by letters already on the board, every formed word of 2+ letters in the dictionary (OR across the selected languages), the first play covers a `start` cell, later plays touch a letter, no overwriting, blocked cells. 1 to 4 local players, 7-tile racks refilled after a play, a shared bag, secret racks with the pass-the-device screen. No timers, no challenges.
 
-| # | Topic | Proposed |
+| # | Topic | Locked |
 | --- | --- | --- |
 | Q3 | UI label | **Word Rack** (id stays `scrabble-like`). |
 | Q4 | Tile tables | Pack data in `src/core/packs/scrabble-like/tables.ts`. **en**: a classic-style 100-tile table (98 letters + 2 blanks) with classic-style values (1 to 10). **vi**: the 29 toneless letters with the counts of the Lexcraft vi frequency table plus 2 blanks; values by one rule on the copies of a letter: 8 or more = 1, 5 to 7 = 2, 3 to 4 = 3, 2 = 4, 1 = 8 (rarer letter, higher value). Several languages: counts and blanks (2 per language) are summed; a letter in both tables keeps the value of the first chosen language. |
 | Q5 | `fullRackBonus` | **50** when one play uses all 7 rack tiles; `0` disables. |
 | Q6 | `exchangeMinBag` | **7**: an exchange needs at least 7 tiles in the bag (and at least as many as are swapped). |
-| Q7 | End by passes | The game ends when **every player passes once in a row** (one pass in a solo game), as in Lexcraft; `maxScorelessTurns` sets another count. A play or an exchange resets the count. (The plan table said "passes/exchanges"; the "as Lexcraft" reading is used so two players swapping tiles cannot end the game by accident. Keios to confirm.) |
+| Q7 | End by passes | The game ends when **every player passes once in a row** (one pass in a solo game), as in Lexcraft; `maxScorelessTurns` sets another count. A play or an exchange resets the count, so two players swapping tiles cannot end the game by accident; only a full round of passes ends it. |
 | Q8 | End adjustment | `standard`: when a player empties their rack with an empty bag, every other player loses the value of the tiles left on their rack and the player who went out gains their sum. When the game ends by passes, each player only loses their own rack value. `none` changes no score. The highest score wins, ties share. |
 
 Tiles and scoring:
@@ -225,7 +225,7 @@ Owner: Unit E. Done (LEXC-20, 2026-10-28; results in the plan's closeout).
 - Live walkthrough passed for Lexcraft, Crossword, Word Rack and the mode picker at 390x844 and 1280x800, including the offline PWA.
 - Lexcraft rules are unchanged (golden test and the scrabble-like "Lexcraft unchanged" test).
 - The UI never says "Scrabble"; the label is Word Rack.
-- **Answers for Keios (all still Proposed, none Locked):** Q1 solo crossword, Q2 reveal included, Q3 label Word Rack, Q4 tile tables and values, Q5 full-rack bonus 50, Q6 exchange needs 7 tiles in the bag, Q7 end by passes (an exchange resets the count; only a full round of passes ends the game), Q8 standard end adjustment, Q9 no crossword authoring in the editor.
+- **Answers (all Locked by Keios, 2026-10-28, to the shipped defaults):** Q1 solo crossword, Q2 reveal included, Q3 label Word Rack, Q4 tile tables and values, Q5 full-rack bonus 50, Q6 exchange needs 7 tiles in the bag, Q7 end by passes (an exchange resets the count; only a full round of passes ends the game), Q8 standard end adjustment, Q9 no crossword authoring in the editor.
 
 ## Temporary demo rooms
 

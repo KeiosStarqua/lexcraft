@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Screens of the Scrabble-like pack (internal id; the UI label is "Word Rack", plan Q3 Proposed): rack with value subscripts, blank picker, score-preview chip, full-rack toast, itemized end screen, hand-off cover. The UI never says "Scrabble".
+Screens of the Scrabble-like pack (internal id; the UI label is "Word Rack", plan Q3 Locked): rack with value subscripts, blank picker, score-preview chip, full-rack toast, itemized end screen, hand-off cover. The UI never says "Scrabble".
 
 ## Ownership
 

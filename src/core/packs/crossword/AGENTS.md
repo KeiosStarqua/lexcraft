@@ -20,7 +20,7 @@ Unit B (plan sections 5.2 and 8).
 - `SessionSetup.data` is `{ puzzle: <sample id> | <puzzle object> }`. With a sample id the puzzle defines the board (`/play` passes a default board that is ignored); with an object, `setup.board` must match its black cells exactly. `createState` replaces the setup with the resolved board, `languages: [puzzle.language]` and the inlined puzzle, so saves are self-contained.
 - Numbering and entries are derived from the black cells, never stored. An entry has at least 2 white cells; every white cell must be in an entry; every entry needs a clue and every clue an entry.
 - Pack state keeps the derived `puzzle`, `grid` and `solution` (never serialized) next to the saved `entries`, `marks`, `revealed`, `checksUsed`. The selected cell and direction are UI state in `features/play/packs/crossword`.
-- Players: exactly 1 (`validateSetup` says so). Open questions Q1, Q2, Q9 are recorded as Proposed in `DESIGN.md`.
+- Players: exactly 1 (`validateSetup` says so). Open questions Q1, Q2, Q9 are Locked in `DESIGN.md` (Keios, 2026-10-28).
 - A `check` with nothing filled in its scope is refused (`nothing-to-check`) and does not count; `reveal` of cells that are all revealed is refused.
 
 ## Work Guidance

@@ -1,6 +1,6 @@
 # Multi-mode plan: one shared schema, pluggable rule packs
 
-Status: **done** (units A–E on `main`, closeout below). Questions Q1–Q9 stay Proposed in `DESIGN.md` for Keios.
+Status: **done** (units A–E on `main`, closeout below). Questions Q1–Q9 are Locked in `DESIGN.md` (Keios, 2026-10-28), to the shipped defaults.
 Date: 2026-10-27. Owner: Keios. Baseline: `main` at `909ae78`.
 
 ## 1. Decision and goals
@@ -432,7 +432,7 @@ Acceptance:
 - Contract harness green for all three packs.
 - Every item in 8.1 checked off with notes (device/browser, URL, pass/fail).
 - `./deploy.sh -y` succeeds (or the failure and reason are reported); the live site serves all three modes.
-- All Q1–Q9 answers are recorded in `DESIGN.md` as Locked or still marked Proposed with a note to Keios.
+- All Q1–Q9 answers are recorded in `DESIGN.md` as Locked (Keios, 2026-10-28).
 
 ### 8.1 Live UI / gameplay test notes
 
@@ -527,7 +527,7 @@ Not exercised live (covered by unit tests in `packs/scrabble-like/__tests__`): t
 
 Observations for Keios: (1) New Game from Home for Lexcraft leaves `&mode=lexcraft` in the `/play` URL (harmless, the router fills the default); (2) a real two-phone run of the rooms path is still the open R6 item.
 
-### 12.2 Open questions left Proposed
+### 12.2 Open questions (Locked 2026-10-28)
 
-Q1 Crossword solo only, Q2 reveal included, Q9 no authoring, Q3 label "Word Rack", Q4 tile tables and values, Q5 full-rack bonus 50, Q6 exchange needs 7 tiles in the bag, Q7 scoreless end (everyone passes once in a row; an exchange resets the count, as shipped), Q8 standard end adjustment. None is Locked; `DESIGN.md` records each as Proposed.
+Q1 Crossword solo only, Q2 reveal included, Q9 no authoring, Q3 label "Word Rack", Q4 tile tables and values, Q5 full-rack bonus 50, Q6 exchange needs 7 tiles in the bag, Q7 scoreless end (everyone passes once in a row; an exchange resets the count, as shipped), Q8 standard end adjustment. Keios locked all of Q1–Q9 on 2026-10-28 to these shipped defaults; `DESIGN.md` records each as Locked.
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Scrabble-like rule pack: a rack-and-premium word game with letter values, blanks, a full-rack bonus and an end-of-game rack adjustment. "Scrabble-like" is an internal id only; the UI label is "Word Rack" (plan Q3, Proposed) and the pack is never Lexcraft branding. Rules and Q3 to Q8 are in `DESIGN.md` ("Pack: Scrabble-like", all Proposed).
+The Scrabble-like rule pack: a rack-and-premium word game with letter values, blanks, a full-rack bonus and an end-of-game rack adjustment. "Scrabble-like" is an internal id only; the UI label is "Word Rack" (plan Q3, Locked) and the pack is never Lexcraft branding. Rules and Q3 to Q8 are in `DESIGN.md` ("Pack: Scrabble-like", all Locked, Keios 2026-10-28).
 
 ## Ownership
 
@@ -23,7 +23,7 @@ Unit C (plan section 5.3 and 8). Files:
 - A blank is a rack tile `{ letter: '', blank: true, value: 0 }`; when placed it takes the assigned letter, which is what the dictionary and the board see. It scores 0 everywhere, also later.
 - Board tiles, bag and racks are `Tile`s; saved state is `serialize` / `deserialize` v1 (`SCRABBLE_LIKE_PACK_VERSION`); bump it when the shape changes.
 - Randomness only through `env.random`; `setup.seed` is applied by the UI before `createState` (as in Lexcraft).
-- Its rules are never presented as Lexcraft rules. Q3 to Q8 stay Proposed until Keios approves; a change to a number or rule updates `DESIGN.md` in the same change. A test pins that Lexcraft scores stay count-based.
+- Its rules are never presented as Lexcraft rules. Q3 to Q8 are Locked; a change to a number or rule needs Keios's say-so and updates `DESIGN.md` in the same change. A test pins that Lexcraft scores stay count-based.
 
 ## Work Guidance
 
