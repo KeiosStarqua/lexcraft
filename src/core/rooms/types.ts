@@ -1,4 +1,6 @@
 import type { AvatarId } from '../account/avatar'
+import type { Challenge, ChallengeMode } from '../account/challenge'
+import type { MatchReason } from '../account/match-record'
 import type { ActionErrorCode, GameState, Placement } from '../game'
 import type { Letter } from '../tiles'
 
@@ -34,6 +36,13 @@ export interface RoomPlayer {
   readonly disconnectedAt: number | null
   /** Epoch ms. */
   readonly joinedAt: number
+  /**
+   * Epoch ms when this seat accepted the Friendly Bet proposal (plan 4.2), `null`
+   * until then and always `null` in a plain Friendly room. The host never stores
+   * one: proposing counts as agreeing (`seatAgreed`). A seat that leaves the
+   * lobby takes it along; a change of the proposal clears every seat's.
+   */
+  readonly agreedAt: number | null
 }
 
 export interface RoomConfig {
@@ -61,6 +70,12 @@ export interface Room {
   readonly config: RoomConfig
   /** Engine state, server-side only (holds every rack and the bag). */
   readonly game: GameState | null
+  /**
+   * Friendly (default) or Friendly Bet (plan 4.2). Room administration: a recorded
+   * social agreement, never a rule. Editable by the host in the lobby only,
+   * frozen once the game starts.
+   */
+  readonly challenge: Challenge
   /** Plain-language summary of the last move, e.g. "Ann played CAT for 6." */
   readonly lastMove: string | null
   /** Set while `status` is `closed`. */
@@ -69,8 +84,33 @@ export interface Room {
   readonly version: number
   readonly createdAt: number
   readonly updatedAt: number
+  /** Epoch ms when the game was dealt; `null` while in the lobby (and for a lobby that closed). */
+  readonly startedAt: number | null
   /** Epoch ms when the room became `finished` or `closed`; `null` before. */
   readonly endedAt: number | null
+  /**
+   * Computed once when a started game ends (finished, abandoned or expired) and
+   * never recomputed, so the final scores outlive the engine state that `closed`
+   * drops. `null` before that, and for a lobby that closed.
+   */
+  readonly outcome: RoomOutcome | null
+}
+
+/** How a started room ended, from the engine's `winners` (plan 4.2). */
+export type OutcomeResult = 'decided' | 'tie' | 'no_winner'
+
+export interface RoomOutcome {
+  /** `completed` = the game finished, `ended` = Q3 End game, `expired` = the sweep closed it. */
+  readonly reason: MatchReason
+  readonly result: OutcomeResult
+  /** The one winning seat; `null` unless `decided`. */
+  readonly winner: number | null
+  /** The one losing seat of a two-seat `decided` game; `null` otherwise. */
+  readonly loser: number | null
+  /** Every seat's score when the room ended, in seat order. */
+  readonly scores: readonly number[]
+  /** Seats holding the top score; empty unless `decided` or `tie`. */
+  readonly winners: readonly number[]
 }
 
 /** Error codes that cross the wire (plan 4.2) plus the engine's own codes. */
@@ -85,6 +125,10 @@ export type RoomErrorCode =
   | 'server-busy'
   /** The join carried a ticket that is expired, forged or malformed (plan 3.2). The socket stays open; resend `join` without it to play as a guest. */
   | 'ticket-invalid'
+  /** The proposed challenge is malformed, not allowed for this room, or the age affirmation is missing (plan 4.2). */
+  | 'challenge-invalid'
+  /** Start was refused: a seat has not agreed to the Friendly Bet yet (plan 4.2). */
+  | 'challenge-not-agreed'
   | ActionErrorCode
 
 export interface RoomError {
@@ -195,6 +239,28 @@ export interface RoomView {
   }
   /** The viewer's own rack; empty in the lobby. */
   readonly myRack: readonly string[]
+  /**
+   * Friendly / Friendly Bet state (plan 4.2), the same for every seat. Optional on
+   * the type so views from servers older than F1 still type-check; `viewFor`
+   * always sets it.
+   */
+  readonly challenge?: RoomViewChallenge
+}
+
+export interface RoomViewChallenge {
+  readonly mode: ChallengeMode
+  /** The proposal text; `null` in a plain Friendly room. */
+  readonly description: string | null
+  /** By seat: has this seat accepted. Always `true` in a plain Friendly room (nothing to accept); the host counts as agreed. */
+  readonly agreed: readonly boolean[]
+  /** Every seated player agreed (what Start waits for). */
+  readonly allAgreed: boolean
+  /** Set once a started game ends; scores are in `players[].score`. */
+  readonly outcome: null | {
+    readonly result: OutcomeResult
+    readonly winner: number | null
+    readonly loser: number | null
+  }
 }
 
 /** One row of the per-venue open-room list (`GET /api/rooms?venue=`). */

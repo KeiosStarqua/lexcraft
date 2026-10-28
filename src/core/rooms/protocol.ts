@@ -1,8 +1,10 @@
 import { isAvatarId, type AvatarId } from '../account/avatar'
 import { MAX_TICKET_LENGTH } from '../account/constants'
+import { isChallengeMode } from '../account/challenge'
 import { MAX_BOARD_SIZE } from '../board'
 import { RACK_SIZE } from '../tiles'
 import { MAX_FRAME_BYTES } from './constants'
+import type { ChallengeInput } from './challenge'
 import type { ExchangeMove, PassMove, PlaceMove, RoomError, RoomErrorCode, RoomView } from './types'
 
 /**
@@ -35,6 +37,20 @@ export interface LeaveMessage {
 export interface EndMessage {
   readonly type: 'end'
 }
+/**
+ * Host only, lobby only (plan 4.2): replaces the Friendly / Friendly Bet
+ * proposal and clears every agreement. The description is raw text; the server
+ * cleans it and answers `challenge-invalid` when it cannot be used.
+ */
+export interface ChallengeMessage {
+  readonly type: 'challenge'
+  readonly challenge: ChallengeInput
+}
+/** A joiner accepts the Friendly Bet proposal. `ageAffirmed` must be `true` (Q11). */
+export interface AgreeMessage {
+  readonly type: 'agree'
+  readonly ageAffirmed: true
+}
 export interface PingMessage {
   readonly type: 'ping'
 }
@@ -47,6 +63,8 @@ export type ClientMessage =
   | PassMove
   | LeaveMessage
   | EndMessage
+  | ChallengeMessage
+  | AgreeMessage
   | PingMessage
 
 // ---------------------------------------------------------------- server -> client
@@ -83,6 +101,8 @@ export function utf8ByteLength(text: string): number {
 
 const MAX_RAW_NICKNAME = 64
 const TOKEN_FORMAT = /^[A-Za-z0-9]{1,64}$/
+/** Raw description length before sanitising; the cleaned text is capped at 80 characters. */
+const MAX_RAW_DESCRIPTION = 400
 const MAX_LETTER_LENGTH = 4
 const MAX_PLACEMENTS = MAX_BOARD_SIZE
 
@@ -138,6 +158,27 @@ export function parseClientMessage(frame: unknown): ParseResult {
         },
       }
     }
+    case 'challenge': {
+      const { challenge } = value
+      if (!isObject(challenge)) return bad('Challenge is missing')
+      if (!isChallengeMode(challenge.mode)) return bad('Challenge mode is not supported')
+      const { description } = challenge
+      if (description !== undefined && (typeof description !== 'string' || description.length > MAX_RAW_DESCRIPTION)) {
+        return bad('Agreement text is not valid')
+      }
+      return {
+        ok: true,
+        message: {
+          type: 'challenge',
+          challenge: { mode: challenge.mode, ...(description === undefined ? {} : { description }) },
+        },
+      }
+    }
+    case 'agree':
+      if (value.ageAffirmed !== true) {
+        return { ok: false, error: { code: 'challenge-invalid', message: 'Confirm you are 18 or older to agree' } }
+      }
+      return { ok: true, message: { type: 'agree', ageAffirmed: true } }
     case 'start':
     case 'leave':
     case 'end':

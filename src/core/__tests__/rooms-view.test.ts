@@ -87,7 +87,7 @@ describe('viewFor: privacy', () => {
     const fx = fixture()
     const view = viewFor(playing(fx), 0)
     expect(Object.keys(view).sort()).toEqual(
-      ['v', 'code', 'venue', 'table', 'status', 'closedReason', 'version', 'mySeat', 'host', 'config', 'players', 'game', 'myRack'].sort(),
+      ['v', 'code', 'venue', 'table', 'status', 'closedReason', 'version', 'mySeat', 'host', 'config', 'players', 'game', 'myRack', 'challenge'].sort(),
     )
     expect(Object.keys(view.players[0] as object).sort()).toEqual(
       ['seat', 'nickname', 'avatar', 'connected', 'disconnectedAt', 'score'].sort(),

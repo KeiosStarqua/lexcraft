@@ -1,5 +1,18 @@
+import { allAgreed, seatAgreed } from './challenge'
 import { MAX_LISTED_ROOMS } from './constants'
-import type { Room, RoomListing, RoomView } from './types'
+import type { Room, RoomListing, RoomView, RoomViewChallenge } from './types'
+
+/** Same for every seat: the proposal, who agreed and how a started game ended. Nothing private. */
+function challengeView(room: Room): RoomViewChallenge {
+  const { challenge, outcome } = room
+  return {
+    mode: challenge.mode,
+    description: challenge.mode === 'friendly-bet' ? challenge.description : null,
+    agreed: room.players.map((player) => seatAgreed(room, player)),
+    allAgreed: allAgreed(room),
+    outcome: outcome === null ? null : { result: outcome.result, winner: outcome.winner, loser: outcome.loser },
+  }
+}
 
 /**
  * What a seat may see (plan 4.1). The server never sends the whole `GameState`:
@@ -44,6 +57,7 @@ export function viewFor(room: Room, seat: number): RoomView {
         }
       : null,
     myRack: showGame ? [...(game.racks[seat] ?? [])] : [],
+    challenge: challengeView(room),
   }
 }
 

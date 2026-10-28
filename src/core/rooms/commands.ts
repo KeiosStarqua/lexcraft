@@ -1,7 +1,10 @@
 import type { AvatarId } from '../account/avatar'
+import { FRIENDLY } from '../account/challenge'
+import type { MatchReason } from '../account/match-record'
 import { decodePlayableBoardShare } from '../board'
 import { isDemoLanguage } from '../dictionary'
 import type { Random } from '../tiles'
+import { allAgreed, computeOutcome, normalizeChallenge, sameChallenge, type ChallengeInput } from './challenge'
 import { createRoomCode, createRoomId, createToken } from './code'
 import {
   DEFAULT_ROOM_LANGUAGES,
@@ -53,8 +56,14 @@ function end(room: Room, status: 'finished' | 'closed', patch: Partial<Room>, no
   return touch(room, { ...patch, status, endedAt: now }, now)
 }
 
+/**
+ * Closing a started game keeps its outcome (scores survive the dropped engine
+ * state); closing a lobby leaves none. `abandoned` is the Q3 End game.
+ */
 function close(room: Room, reason: RoomClosedReason, now: number): Room {
-  return end(room, 'closed', { closedReason: reason, game: null }, now)
+  const matchReason: MatchReason = reason === 'abandoned' ? 'ended' : 'expired'
+  const outcome = room.status === 'playing' && room.game !== null ? computeOutcome(room.game, matchReason) : null
+  return end(room, 'closed', { closedReason: reason, game: null, outcome }, now)
 }
 
 function playerAt(room: Room, seat: number): RoomPlayer | undefined {
@@ -74,6 +83,12 @@ export interface CreateRoomInput {
     readonly languages?: readonly string[]
     readonly boardPayload?: string
   }
+  /**
+   * Friendly Bet proposal (plan 4.2); absent = plain Friendly. A bet needs
+   * `maxPlayers === 2` and a description of 1 to 80 characters after sanitising.
+   * The age affirmation is the client's gate and the `agree` message's check.
+   */
+  readonly challenge?: ChallengeInput
 }
 
 export interface CreateRoomContext {
@@ -114,6 +129,8 @@ export function createRoom(input: CreateRoomInput, ctx: CreateRoomContext): Room
   if (table !== null && !TABLE_PATTERN.test(table)) return fail('invalid-message', 'Table label is not valid')
   const config = normalizeConfig(input.config)
   if ('code' in config) return { ok: false, error: config }
+  const challenge = normalizeChallenge(input.challenge ?? FRIENDLY, config.maxPlayers)
+  if (!challenge.ok) return fail('challenge-invalid', challenge.error)
 
   const stored = [...ctx.rooms]
   if (stored.filter(isLive).length >= MAX_LIVE_ROOMS) {
@@ -135,13 +152,16 @@ export function createRoom(input: CreateRoomInput, ctx: CreateRoomContext): Room
       status: 'lobby',
       pack: 'lexcraft',
       config,
+      challenge: challenge.value,
       game: null,
       lastMove: null,
       closedReason: null,
       version: 0,
       createdAt: ctx.now,
       updatedAt: ctx.now,
+      startedAt: null,
       endedAt: null,
+      outcome: null,
     },
   }
 }
@@ -216,6 +236,7 @@ export function joinRoom(
     connected: true,
     disconnectedAt: null,
     joinedAt: ctx.now,
+    agreedAt: null,
   }
   return {
     ok: true,
@@ -259,6 +280,45 @@ export function setConnected(room: Room, seat: number, connected: boolean, now: 
   return { ok: true, room: isLive(room) ? { ...changed, updatedAt: now } : changed }
 }
 
+// ---------------------------------------------------------------- challenge (plan 4.2)
+
+/**
+ * Host only, lobby only: replaces the Friendly / Friendly Bet proposal. A
+ * different proposal clears every seat's agreement; the same one is a no-op.
+ * Room administration, not a rule: the room's game config is untouched.
+ */
+export function setChallenge(room: Room, seat: number, input: ChallengeInput, now: number): RoomResult {
+  if (!playerAt(room, seat)) return notSeated()
+  if (seat !== room.host) return fail('not-host', 'Only the host can change the agreement')
+  if (room.status !== 'lobby') return fail('bad-state', 'The agreement can only change before the game starts')
+  const next = normalizeChallenge(input, room.config.maxPlayers)
+  if (!next.ok) return fail('challenge-invalid', next.error)
+  if (sameChallenge(room.challenge, next.value)) return { ok: true, room }
+  const players = room.players.map((player) => (player.agreedAt === null ? player : { ...player, agreedAt: null }))
+  return { ok: true, room: touch(room, { challenge: next.value, players }, now) }
+}
+
+/**
+ * A seat accepts the Friendly Bet proposal. Only for that seat (there is no
+ * way to agree for someone else), in the lobby, and only with the age
+ * affirmation. The host's proposal already counts, and a repeat is a no-op.
+ */
+export function agreeChallenge(
+  room: Room,
+  seat: number,
+  input: { readonly ageAffirmed: boolean },
+  now: number,
+): RoomResult {
+  const player = playerAt(room, seat)
+  if (!player) return notSeated()
+  if (room.status !== 'lobby') return fail('bad-state', 'The agreement is closed once the game starts')
+  if (room.challenge.mode !== 'friendly-bet') return fail('bad-state', 'There is no agreement to accept')
+  if (input.ageAffirmed !== true) return fail('challenge-invalid', 'Confirm you are 18 or older to agree')
+  if (seat === room.host || player.agreedAt !== null) return { ok: true, room }
+  const players = room.players.map((other) => (other === player ? { ...other, agreedAt: now } : other))
+  return { ok: true, room: touch(room, { players }, now) }
+}
+
 // ---------------------------------------------------------------- start
 
 export interface EngineContext {
@@ -274,12 +334,15 @@ export function startRoom(room: Room, seat: number, ctx: EngineContext): RoomRes
   if (room.players.length < MIN_ROOM_PLAYERS) {
     return fail('bad-state', `At least ${MIN_ROOM_PLAYERS} players are needed to start`)
   }
+  if (!allAgreed(room)) {
+    return fail('challenge-not-agreed', 'Everyone has to agree to the Friendly Bet before the game starts')
+  }
   const started = ctx.engine.start({
     config: room.config,
     playerNames: room.players.map((player) => player.nickname),
   })
   if (!started.ok) return { ok: false, error: started.error }
-  return { ok: true, room: touch(room, { status: 'playing', game: started.game, lastMove: null }, ctx.now) }
+  return { ok: true, room: touch(room, { status: 'playing', game: started.game, lastMove: null, startedAt: ctx.now }, ctx.now) }
 }
 
 // ---------------------------------------------------------------- moves
@@ -324,7 +387,7 @@ export function submitMove(room: Room, seat: number, move: RoomMove, ctx: Engine
   }
   const room2 =
     result.game.status === 'finished'
-      ? end(room, 'finished', patch, ctx.now)
+      ? end(room, 'finished', { ...patch, outcome: computeOutcome(result.game, 'completed') }, ctx.now)
       : touch(room, patch, ctx.now)
   return { ok: true, room: room2 }
 }

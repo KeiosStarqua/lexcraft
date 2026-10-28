@@ -4,9 +4,11 @@ import {
   errorMessage,
   joinRoom,
   leaveRoom,
+  agreeChallenge,
   endAbandoned,
   parseClientMessage,
   serialize,
+  setChallenge,
   setConnected,
   startRoom,
   submitMove,
@@ -124,7 +126,11 @@ export function createFakeRoomServer(
           ? leaveRoom(room, seat, now)
           : message.type === 'end'
             ? endAbandoned(room, seat, now)
-            : submitMove(room, seat, message, { now, engine })
+            : message.type === 'challenge'
+              ? setChallenge(room, seat, message.challenge, now)
+              : message.type === 'agree'
+                ? agreeChallenge(room, seat, message, now)
+                : submitMove(room, seat, message, { now, engine })
     if (!result.ok) return sendTo(socket, errorMessage(result.error))
     store(result.room)
     broadcast(result.room)
