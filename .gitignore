@@ -48,3 +48,6 @@ Desktop.ini
 
 # Generated table QR images (scripts/table-qr.ts)
 qr/
+
+# Work-in-progress research notes (docs/research/), not shipped docs
+docs/research/
