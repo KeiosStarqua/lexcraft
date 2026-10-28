@@ -11,6 +11,10 @@ const TILE_INSET = 3
 
 const COMMITTED = { fill: 0xfafaf9, border: 0x57534e, text: '#1c1917' }
 const PENDING = { fill: 0xfde047, border: 0x0284c7, text: '#1c1917' }
+const MARK_OK = 0x16a34a
+const MARK_WRONG = 0xdc2626
+const CURSOR_COLOR = 0x0284c7
+const DEFAULT_HIGHLIGHT_ALPHA = 0.35
 
 /** A finger or mouse press counts as a tap when it barely moves and is short. */
 const TAP_SLOP_PX = 10
@@ -34,6 +38,8 @@ export class BoardScene extends Phaser.Scene {
   private boardGraphics: Phaser.GameObjects.Graphics | null = null
   /** Cell marks by cell index, kept so a redraw only touches cells that changed. */
   private markTexts = new Map<number, { label: string; fill: number; text: Phaser.GameObjects.Text }>()
+  /** Corner labels (optional `BoardView.cornerLabels`) by cell index, same reuse as `markTexts`. */
+  private cornerTexts = new Map<number, { label: string; fill: number; text: Phaser.GameObjects.Text }>()
   private multiTouch = false
 
   constructor(
@@ -59,6 +65,7 @@ export class BoardScene extends Phaser.Scene {
       this.controller?.destroy()
       this.controller = null
       this.markTexts.clear()
+      this.cornerTexts.clear()
       this.ready = false
     })
 
@@ -87,6 +94,13 @@ export class BoardScene extends Phaser.Scene {
       const y = Math.floor(index / width) * CELL_SIZE
       graphics.fillStyle(fill, 1).fillRect(x, y, CELL_SIZE, CELL_SIZE)
     })
+
+    for (const highlight of this.view.highlights ?? []) {
+      graphics.fillStyle(highlight.color, highlight.alpha ?? DEFAULT_HIGHLIGHT_ALPHA)
+      for (const index of highlight.cells) {
+        graphics.fillRect((index % width) * CELL_SIZE, Math.floor(index / width) * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+      }
+    }
 
     graphics.lineStyle(1, GRID_LINE_COLOR, 0.8)
     for (let col = 0; col <= width; col += 1) {
@@ -122,6 +136,28 @@ export class BoardScene extends Phaser.Scene {
       this.children.sendToBack(text)
       this.markTexts.set(index, { label, fill, text })
     })
+
+    const corners = this.view.cornerLabels
+    for (let index = 0; index < fills.length; index += 1) {
+      const label = corners?.[index] ?? ''
+      const fill = fills[index] ?? 0xffffff
+      const existing = this.cornerTexts.get(index)
+      if (existing && existing.label === label && existing.fill === fill) continue
+      existing?.text.destroy()
+      this.cornerTexts.delete(index)
+      if (label === '') continue
+      const text = this.add
+        .text((index % width) * CELL_SIZE + 3, Math.floor(index / width) * CELL_SIZE + 2, label, {
+          fontFamily: FONT_FAMILY,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: isDark(fill) ? '#fafaf9' : '#292524',
+          resolution: TEXT_RESOLUTION,
+        })
+        .setOrigin(0, 0)
+      this.children.sendToBack(text)
+      this.cornerTexts.set(index, { label, fill, text })
+    }
     // Keep the cell graphics under the marks.
     this.children.sendToBack(graphics)
   }
@@ -141,7 +177,14 @@ export class BoardScene extends Phaser.Scene {
     this.tileTexts = []
 
     const { width } = this.view
-    const draw = (x: number, y: number, letter: string, style: typeof COMMITTED, border: number) => {
+    const draw = (
+      x: number,
+      y: number,
+      letter: string,
+      style: typeof COMMITTED,
+      border: number,
+      value?: number | null,
+    ) => {
       const left = x * CELL_SIZE + TILE_INSET
       const top = y * CELL_SIZE + TILE_INSET
       const size = CELL_SIZE - TILE_INSET * 2
@@ -158,12 +201,40 @@ export class BoardScene extends Phaser.Scene {
           })
           .setOrigin(0.5),
       )
+      if (value !== undefined && value !== null) {
+        this.tileTexts.push(
+          this.add
+            .text((x + 1) * CELL_SIZE - TILE_INSET - 3, (y + 1) * CELL_SIZE - TILE_INSET - 2, String(value), {
+              fontFamily: FONT_FAMILY,
+              fontSize: '11px',
+              fontStyle: 'bold',
+              color: style.text,
+              resolution: TEXT_RESOLUTION,
+            })
+            .setOrigin(1, 1),
+        )
+      }
     }
 
     tiles.letters.forEach((letter, index) => {
-      if (letter !== null) draw(index % width, Math.floor(index / width), letter, COMMITTED, 1)
+      if (letter !== null) {
+        draw(index % width, Math.floor(index / width), letter, COMMITTED, 1, tiles.values?.[index])
+      }
     })
-    for (const tile of tiles.pending) draw(tile.x, tile.y, tile.letter, PENDING, 3)
+    for (const tile of tiles.pending) draw(tile.x, tile.y, tile.letter, PENDING, 3, tile.value)
+
+    tiles.marks?.forEach((mark, index) => {
+      if (mark === null || mark === undefined) return
+      const left = (index % width) * CELL_SIZE
+      const top = Math.floor(index / width) * CELL_SIZE
+      graphics.lineStyle(3, mark === 'ok' ? MARK_OK : MARK_WRONG, 1)
+      graphics.strokeRect(left + 1.5, top + 1.5, CELL_SIZE - 3, CELL_SIZE - 3)
+      if (mark === 'wrong') graphics.lineBetween(left + 4, top + CELL_SIZE - 4, left + CELL_SIZE - 4, top + 4)
+    })
+    if (tiles.cursor) {
+      graphics.lineStyle(3, CURSOR_COLOR, 1)
+      graphics.strokeRect(tiles.cursor.x * CELL_SIZE + 2, tiles.cursor.y * CELL_SIZE + 2, CELL_SIZE - 4, CELL_SIZE - 4)
+    }
   }
 
   private readonly onPointerDown = (): void => {
