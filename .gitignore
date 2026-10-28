@@ -46,6 +46,9 @@ Desktop.ini
 *.swo
 *~
 
+# Local account service data (SQLite, snapshots; customer data, never committed)
+.data/
+
 # Generated table QR images (scripts/table-qr.ts)
 qr/
 

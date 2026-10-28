@@ -12,7 +12,9 @@
     "dictionaries": "bun scripts/fetch-dictionaries.ts",
     "test": "bun test",
     "rooms:dev": "LEXCRAFT_DEV=1 bun --watch server/main.ts",
-    "rooms:build": "bun build server/main.ts --target=bun --outfile=dist/rooms/main.js"
+    "rooms:build": "bun build server/main.ts --target=bun --outfile=dist/rooms/main.js",
+    "account:dev": "LEXCRAFT_DEV=1 bun --watch account/main.ts",
+    "account:build": "bun build account/main.ts --target=bun --outfile=dist/account/main.js"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
@@ -21,6 +23,7 @@
     "@tanstack/react-query": "5.105.0",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.169.4",
+    "better-auth": "1.7.14",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "phaser": "3.90.0",
