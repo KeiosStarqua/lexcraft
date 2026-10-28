@@ -33,4 +33,9 @@ describe('Avatar', () => {
     expect(html).not.toContain('<img')
     expect(html).toContain('>L<')
   })
+  test('the image loads lazily and decodes off the main thread', () => {
+    const html = renderToStaticMarkup(<Avatar avatarId={id} nickname="Lan" />)
+    expect(html).toContain('loading="lazy"')
+    expect(html).toContain('decoding="async"')
+  })
 })

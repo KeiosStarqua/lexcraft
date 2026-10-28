@@ -15,8 +15,9 @@ interface AvatarProps {
 
 /**
  * Round 1:1 avatar: the stored image when there is one and it loads, otherwise
- * the nickname's initials. Fixed width and height, so layout never jumps. It is
- * an image named after the nickname unless `decorative`.
+ * the nickname's initials. Fixed width and height, so layout never jumps, and
+ * the image loads lazily. It is an image named after the nickname unless
+ * `decorative`.
  */
 export function Avatar({ avatarId, nickname, size = 40, decorative = false, className }: AvatarProps) {
   const [failedId, setFailedId] = useState<string | null>(null)
@@ -37,6 +38,8 @@ export function Avatar({ avatarId, nickname, size = 40, decorative = false, clas
           alt=""
           width={size}
           height={size}
+          loading="lazy"
+          decoding="async"
           className="size-full object-cover"
           onError={() => setFailedId(avatarId)}
         />

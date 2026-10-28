@@ -6,7 +6,7 @@ Client side of the selfie avatar (Beer House Phase 1, plan unit V2: `docs/plans/
 
 ## Ownership
 
-- `avatar.tsx`, `initials.ts` — `Avatar`: round, 1:1 (`aspect-square`, fixed width and height), image or initials. It is `role="img"` named after the nickname unless `decorative` (use that when the nickname is written beside it). Used by the account chip and page, and by V3 later
+- `avatar.tsx`, `initials.ts` — `Avatar`: round, 1:1 (`aspect-square`, fixed width and height), image or initials. It is `role="img"` named after the nickname unless `decorative` (use that when the nickname is written beside it). The image has `loading="lazy"` and `decoding="async"`. Used by the account chip and page, and by the rooms lobby, score bar and game over (V3, via optional `avatars` props)
 - `avatar-page.tsx` (+ `routes/avatar.tsx`) — `/avatar`: language toggle (reuses `features/account` `useLang` and `LangToggle`) around the studio. `avatar-entry.tsx` — the link from `/account` (guest and signed-in) and Settings; hidden while the session loads or the service is down
 - `avatar-studio.tsx` — the one stateful screen: steps `home` -> `consent` -> `pick` -> `crop` -> `job`. Holds the picked photo, the encoded selfie and the consent ticks in memory only; `leaveFlow` drops them. Home shows the current avatar, remove (two-step), "create from a selfie" (only when `config.avatarGeneration`), and the stock picker
 - `consent.ts`, `consent-sheet.tsx` — consent gating (pure) and the sheet. Two boxes, both start unticked; the 18+ line is a note instead of a box once affirmed (profile `ageAffirmedAt`, or device key `lexcraft.age18`, which a later 18+ question such as Friendly Bet may read)
