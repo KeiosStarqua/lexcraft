@@ -1,4 +1,6 @@
 export * from './avatar'
 export * from './base64url'
+export * from './challenge'
 export * from './constants'
+export * from './profile'
 export * from './ticket'
