@@ -1,0 +1,41 @@
+import { useState } from 'react'
+import { cn } from '@/shared/lib/cn'
+import { initialsOf } from './initials'
+
+interface AvatarProps {
+  /** Stored avatar id from the profile or a room seat; `null` shows the initials. */
+  avatarId: string | null
+  nickname: string
+  /** Pixel size; at least 44 where it is a control, smaller for decoration. */
+  size?: number
+  className?: string
+}
+
+/** Round avatar: the stored image when there is one and it loads, otherwise the nickname's initials. Decorative: the nickname is shown beside it. */
+export function Avatar({ avatarId, nickname, size = 40, className }: AvatarProps) {
+  const [failedId, setFailedId] = useState<string | null>(null)
+  const showImage = avatarId !== null && failedId !== avatarId
+  return (
+    <span
+      aria-hidden
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-semibold text-secondary-foreground select-none',
+        className,
+      )}
+    >
+      {showImage ? (
+        <img
+          src={`/api/account/avatar/${avatarId}.webp`}
+          alt=""
+          width={size}
+          height={size}
+          className="size-full object-cover"
+          onError={() => setFailedId(avatarId)}
+        />
+      ) : (
+        initialsOf(nickname)
+      )}
+    </span>
+  )
+}
