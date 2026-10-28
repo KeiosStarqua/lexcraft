@@ -1,4 +1,14 @@
-import { isProfile, type AccountConfig, type Profile } from '@/core'
+import {
+  MATCH_REASONS,
+  MATCH_RESULTS,
+  MAX_HISTORY_PAGE,
+  isChallengeMode,
+  isProfile,
+  type AccountConfig,
+  type MatchHistoryEntry,
+  type MatchHistoryPage,
+  type Profile,
+} from '@/core'
 
 /**
  * Same-origin calls to the account service (`/api/account/*`, plan 3.1). Every
@@ -110,4 +120,66 @@ export async function devSignIn(name: string, fetchImpl: FetchLike = fetch): Pro
   if (!response.ok) return { ok: false, reason: response.status === 404 ? 'down' : failureOf(response.status) }
   const body = await readJson(response)
   return isProfile(body) ? { ok: true, value: body } : { ok: false, reason: 'down' }
+}
+
+export type MatchesResult =
+  | { readonly kind: 'ok'; readonly page: MatchHistoryPage }
+  | { readonly kind: 'signed-out' }
+  | { readonly kind: 'error' }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isPlayer = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value.nickname === 'string' &&
+  typeof value.score === 'number' &&
+  typeof value.me === 'boolean' &&
+  (MATCH_RESULTS as readonly unknown[]).includes(value.result)
+
+const isEntry = (value: unknown): value is MatchHistoryEntry =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.venue === 'string' &&
+  (value.table === null || typeof value.table === 'string') &&
+  typeof value.finishedAt === 'number' &&
+  (MATCH_REASONS as readonly unknown[]).includes(value.reason) &&
+  isChallengeMode(value.rewardMode) &&
+  (value.rewardText === null || typeof value.rewardText === 'string') &&
+  Array.isArray(value.players) &&
+  value.players.every(isPlayer)
+
+/** Shape check of an untrusted `GET /api/account/matches` body. */
+export function isMatchHistoryPage(value: unknown): value is MatchHistoryPage {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.matches) &&
+    value.matches.every(isEntry) &&
+    (value.nextBefore === null || typeof value.nextBefore === 'number')
+  )
+}
+
+/**
+ * `GET /api/account/matches?before&limit`: the signed-in user's own history,
+ * newest first, `limit` at most `MAX_HISTORY_PAGE`. `401` = signed out; any
+ * other failure (network, `5xx`, an app-shell answer) is `error`.
+ */
+export async function fetchMatches(
+  options: { before?: number; limit?: number } = {},
+  fetchImpl: FetchLike = fetch,
+  signal?: AbortSignal,
+): Promise<MatchesResult> {
+  const query = new URLSearchParams()
+  if (options.before !== undefined) query.set('before', String(options.before))
+  query.set('limit', String(Math.min(options.limit ?? MAX_HISTORY_PAGE, MAX_HISTORY_PAGE)))
+  let response: Response
+  try {
+    response = await fetchImpl(`/api/account/matches?${query}`, { signal, credentials: 'same-origin' })
+  } catch {
+    return { kind: 'error' }
+  }
+  if (response.status === 401) return { kind: 'signed-out' }
+  if (!response.ok) return { kind: 'error' }
+  const body = await readJson(response)
+  return isMatchHistoryPage(body) ? { kind: 'ok', page: body } : { kind: 'error' }
 }
