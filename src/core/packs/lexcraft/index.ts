@@ -2,6 +2,7 @@ export * from './actions'
 export {
   fromGameState,
   lexcraftPack,
+  sessionFromGame,
   LEXCRAFT_PACK_VERSION,
   toGameState,
   type LexcraftConfig,

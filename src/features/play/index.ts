@@ -1,4 +1,6 @@
 export { PlayError } from './play-error'
 export { PlayPage } from './play-page'
 export { resolvePlayBoard } from './play-board'
+export { assertPlayable, resolvePlaySetup } from './play-setup'
+export { packUiQueryOptions } from './pack-ui-registry'
 export { playSearchSchema } from './search-schema'

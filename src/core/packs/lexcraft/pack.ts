@@ -85,6 +85,25 @@ export function fromGameState(game: GameState, setup: SessionSetup, turn: number
   }
 }
 
+/**
+ * A session for an engine `GameState` whose setup is derived from it (names,
+ * languages, board, default config). For callers that hold a `GameState` and
+ * want to drive it through the `RulePack` (the play UI).
+ */
+export function sessionFromGame(game: GameState, turn = 0): LexcraftSession {
+  return fromGameState(
+    game,
+    {
+      pack: 'lexcraft',
+      players: game.players.map((player) => ({ name: player.name })),
+      languages: game.languages,
+      board: game.board,
+      config: {},
+    },
+    turn,
+  )
+}
+
 const toMoveError = (error: ActionError) =>
   error.words ? { code: error.code, message: error.message, words: error.words } : { code: error.code, message: error.message }
 
