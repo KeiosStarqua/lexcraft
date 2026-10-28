@@ -2,8 +2,10 @@ import { Database } from 'bun:sqlite'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { isProfile, verifyTicket, type Profile, type TicketResponse } from '@/core'
+import { createFakeStylizer } from '../avatar'
 import { createHmacSigner } from '../crypto'
 import type { UserEraser } from '../erase'
+import { MIGRATIONS } from '../migrations'
 import {
   INTERNAL_TOKEN,
   ORIGIN,
@@ -369,19 +371,14 @@ describe('internal routes', () => {
 })
 
 describe('stubs for later units', () => {
-  test('matches and avatar answer 501 until F2 and V1', async () => {
+  test('matches answers 501 until F2', async () => {
     const server = await boot()
     const { cookie } = await mintSession(server)
     expect((await call(server, '/api/account/matches', { cookie })).status).toBe(501)
-    expect((await call(server, '/api/account/avatar', { method: 'POST', cookie })).status).toBe(501)
-    expect((await call(server, '/api/account/avatar/jobs/abc', { cookie })).status).toBe(501)
-    expect((await call(server, '/api/account/avatar/AAAAAAAAAAAAAAAAAAAAAA.webp')).status).toBe(501)
-    expect((await call(server, '/api/account/avatar/AAAAAAAAAAAAAAAAAAAAAA', { method: 'DELETE', cookie })).status).toBe(501)
-    expect((await call(server, '/api/account/profile/avatar', { method: 'PUT', cookie, body: { avatarId: null } })).status).toBe(501)
   })
 
-  test('avatarGeneration follows the injected hook', async () => {
-    const server = await boot({}, { avatarGeneration: () => true })
+  test('avatarGeneration follows the avatar provider', async () => {
+    const server = await boot({}, { avatar: { stylizer: createFakeStylizer() } })
     expect(((await (await call(server, '/api/account/config')).json()) as { avatarGeneration: boolean }).avatarGeneration).toBe(true)
   })
 })
@@ -397,7 +394,7 @@ describe('persistence', () => {
     expect(profile).toMatchObject({ userId, nickname: 'Giữ Lại' })
     expect(profile.ageAffirmedAt).not.toBeNull()
     // Migrations are idempotent: nothing was applied twice.
-    expect(second.db.query('SELECT count(*) AS n FROM schema_migrations').get()).toEqual({ n: 1 })
+    expect(second.db.query('SELECT count(*) AS n FROM schema_migrations').get()).toEqual({ n: MIGRATIONS.length })
   })
 
   test('the database runs in WAL mode with foreign keys on', async () => {
