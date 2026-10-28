@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { fetchRoomTicket } from './api'
+import { affirmAgeOnProfile, createRoomRequest, fetchRoomTicket } from './api'
 
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -41,5 +41,49 @@ describe('fetchRoomTicket', () => {
     const hung = (_input: string, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))
     expect(await fetchRoomTicket(hung, 20)).toEqual({ kind: 'failed' })
+  })
+})
+
+describe('createRoomRequest and the Friendly Bet proposal', () => {
+  const config = { maxPlayers: 2, languages: ['vi'] }
+  const bodyOf = async (request: Parameters<typeof createRoomRequest>[0]) => {
+    let body: unknown = null
+    await createRoomRequest(request, async (_input, init) => {
+      body = JSON.parse(String(init?.body))
+      return json({ code: 'K7QM' })
+    })
+    return body as Record<string, unknown>
+  }
+
+  test('plain Friendly sends no challenge at all (nothing extra on the default path)', async () => {
+    expect(await bodyOf({ venue: 'beer-house', config })).not.toHaveProperty('challenge')
+    expect(await bodyOf({ venue: 'beer-house', config, challenge: { mode: 'friendly' } })).not.toHaveProperty('challenge')
+  })
+
+  test('a Friendly Bet sends the mode and the description', async () => {
+    const body = await bodyOf({ venue: 'beer-house', config, challenge: { mode: 'friendly-bet', description: 'một ly bia' } })
+    expect(body.challenge).toEqual({ mode: 'friendly-bet', description: 'một ly bia' })
+  })
+})
+
+describe('affirmAgeOnProfile', () => {
+  test('puts ageAffirmed: true on the profile, same origin with the cookie', async () => {
+    let seen: { input: string; init?: RequestInit } | null = null
+    const ok = await affirmAgeOnProfile(async (input, init) => {
+      seen = { input, init }
+      return json({})
+    })
+    expect(ok).toBe(true)
+    expect(seen).toMatchObject({ input: '/api/account/profile', init: { method: 'PUT', credentials: 'same-origin' } })
+    expect(JSON.parse(String((seen as { init?: RequestInit } | null)?.init?.body))).toEqual({ ageAffirmed: true })
+  })
+
+  test('a guest (401) or a network error is silent', async () => {
+    expect(await affirmAgeOnProfile(async () => json({}, 401))).toBe(false)
+    expect(
+      await affirmAgeOnProfile(async () => {
+        throw new TypeError('Failed to fetch')
+      }),
+    ).toBe(false)
   })
 })

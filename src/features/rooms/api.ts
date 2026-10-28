@@ -1,7 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { RoomListing } from '@/core'
+import type { ChallengeInput, RoomListing } from '@/core'
 
 /** The two same-origin HTTP calls of the rooms server (plan 4.2). */
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 export class RoomsApiError extends Error {
   constructor(message: string) {
@@ -56,19 +58,25 @@ export interface CreateRoomRequest {
   readonly venue: string
   readonly table?: string | undefined
   readonly config: { readonly maxPlayers: number; readonly languages: readonly string[] }
+  /** Friendly Bet proposal (plan 4.2); left out for plain Friendly. */
+  readonly challenge?: ChallengeInput | undefined
 }
 
 /** Creates an empty lobby; the creator then connects and joins as the host. */
-export async function createRoomRequest(request: CreateRoomRequest): Promise<{ code: string }> {
+export async function createRoomRequest(
+  request: CreateRoomRequest,
+  fetchImpl: FetchLike = fetch,
+): Promise<{ code: string }> {
   let response: Response
   try {
-    response = await fetch('/api/rooms', {
+    response = await fetchImpl('/api/rooms', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         venue: request.venue,
         ...(request.table === undefined ? {} : { table: request.table }),
         config: request.config,
+        ...(request.challenge && request.challenge.mode !== 'friendly' ? { challenge: request.challenge } : {}),
       }),
     })
   } catch {
@@ -99,8 +107,6 @@ export type TicketResult =
 /** Gives up on the account service after this long, so a hung one cannot hold a join past the server's 10 s limit. */
 export const TICKET_TIMEOUT_MS = 3000
 
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
-
 /**
  * `POST /api/account/ticket` (same origin, session cookie). Never throws: the
  * account service is optional, so every failure is a result and the join
@@ -122,4 +128,25 @@ export async function fetchRoomTicket(fetchImpl: FetchLike = fetch, timeoutMs = 
   const data: unknown = await response.json().catch(() => null)
   const ticket = typeof data === 'object' && data !== null ? (data as Record<string, unknown>).ticket : undefined
   return typeof ticket === 'string' && ticket.length > 0 ? { kind: 'ticket', ticket } : { kind: 'failed' }
+}
+
+// ---------------------------------------------------------------- age affirmation (plan 4.2)
+
+/**
+ * Tells the profile that the player ticked "18 or older" (`PUT /api/account/profile`).
+ * Best effort and silent: a guest (`401`) or a down account service just keeps the
+ * device flag, so this never blocks creating a room.
+ */
+export async function affirmAgeOnProfile(fetchImpl: FetchLike = fetch): Promise<boolean> {
+  try {
+    const response = await fetchImpl('/api/account/profile', {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ageAffirmed: true }),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
 }

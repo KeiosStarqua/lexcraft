@@ -15,6 +15,7 @@ import {
   viewFor,
   createRoom,
   type AvatarId,
+  type ChallengeInput,
   type Random,
   type Room,
   type RoomEngine,
@@ -32,7 +33,14 @@ import type { RoomSocket, RoomSocketHandlers, RoomTransport } from './transport'
 export interface FakeRoomServer {
   readonly transport: RoomTransport
   /** Creates an empty lobby and returns its code. */
-  createRoom(input?: { venue?: string; table?: string; maxPlayers?: number; languages?: string[] }): string
+  createRoom(input?: {
+    venue?: string
+    table?: string
+    maxPlayers?: number
+    languages?: string[]
+    /** Friendly Bet proposal, as `POST /api/rooms` takes it; absent = plain Friendly. */
+    challenge?: ChallengeInput
+  }): string
   room(code: string): Room | undefined
   /** Drops every open socket of the room without a goodbye (a network outage). */
   dropConnections(code: string): void
@@ -178,6 +186,7 @@ export function createFakeRoomServer(
           venue: input.venue ?? 'beer-house',
           table: input.table ?? null,
           config: { maxPlayers: input.maxPlayers ?? 2, languages: input.languages ?? ['vi'] },
+          ...(input.challenge ? { challenge: input.challenge } : {}),
         },
         { now, random, rooms: rooms.values() },
       )

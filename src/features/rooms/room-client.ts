@@ -1,5 +1,6 @@
 import {
   serialize,
+  type ChallengeInput,
   type ClientMessage,
   type Letter,
   type Placement,
@@ -110,6 +111,10 @@ export interface RoomClient {
   pass(base: number): boolean
   /** Q3: ends an abandoned game. */
   endGame(): boolean
+  /** Host, lobby: replaces the Friendly / Friendly Bet proposal (clears every agreement). */
+  proposeChallenge(challenge: ChallengeInput): boolean
+  /** Joiner, lobby: accepts the Friendly Bet proposal (needs the 18+ tick). */
+  agree(): boolean
   /** Leaves the room for good (forgets the seat). */
   leave(): void
   clearError(): void
@@ -381,6 +386,8 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
     exchange: (letters, base) => sendMove({ type: 'exchange', letters: [...letters], base }),
     pass: (base) => sendMove({ type: 'pass', base }),
     endGame: () => (sendRaw({ type: 'end' }) ? true : offline()),
+    proposeChallenge: (challenge) => (sendRaw({ type: 'challenge', challenge }) ? true : offline()),
+    agree: () => (sendRaw({ type: 'agree', ageAffirmed: true }) ? true : offline()),
     leave() {
       sendRaw({ type: 'leave' })
       storage.token.clear(code)

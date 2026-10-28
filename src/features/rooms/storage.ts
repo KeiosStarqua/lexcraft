@@ -78,6 +78,8 @@ export interface RoomsStorage {
    * in `join`). Read-only here: the avatar feature owns the record.
    */
   avatar: { get(): AvatarId | null }
+  /** "I am 18 or older" on this device (Friendly Bet, plan 4.2); a signed-in player's profile remembers it too. */
+  age: { get(): boolean; set(): void }
   /** The guest confirmed a nickname for this room in this tab (so the invite page can join straight away). */
   intent: { has(code: string): boolean; mark(code: string): void }
 }
@@ -85,6 +87,7 @@ export interface RoomsStorage {
 /** The guest avatar record the avatar feature writes (`{ id, deleteKey }`); only `id` is read, and only to be sent along in `join`. */
 export const GUEST_AVATAR_KEY = 'lexcraft.avatar.guest'
 export const NICKNAME_KEY = 'lexcraft.rooms.nickname'
+export const AGE_KEY = 'lexcraft.rooms.age18'
 export const LAST_KEY = 'lexcraft.rooms.last'
 export const tokenKey = (code: string): string => `lexcraft.rooms.token.${code}`
 export const intentKey = (code: string): string => `lexcraft.rooms.join.${code}`
@@ -130,6 +133,10 @@ export function createRoomsStorage(local: KeyValueStore, session: KeyValueStore)
       get: () => parseLast(local.getItem(LAST_KEY)),
       set: (room) => local.setItem(LAST_KEY, JSON.stringify(room)),
       clear: () => local.removeItem(LAST_KEY),
+    },
+    age: {
+      get: () => local.getItem(AGE_KEY) === '1',
+      set: () => local.setItem(AGE_KEY, '1'),
     },
     avatar: { get: () => parseGuestAvatarId(local.getItem(GUEST_AVATAR_KEY)) },
     intent: {
