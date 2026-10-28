@@ -137,14 +137,14 @@ Letter frequency tables (copies in the bag):
 
 - Mobile web / PWA first; desktop browsers must work too.
 - The demo is an offline-capable PWA hostable on the web.
-- No online multiplayer in the demo, except the temporary demo rooms (see "Temporary demo rooms").
+- No online multiplayer in the demo, except the temporary demo rooms (see "Temporary demo rooms"). Optional accounts, Friendly Bet and selfie avatars for those rooms are specified in "Accounts and profiles", "Friendly and Friendly Bet" and "Selfie avatar".
 
 ### Out of scope for the demo
 
 - AI opponents or AI variants (planned later).
 - Native mobile or desktop apps.
 - Scrabble clones or Scrabble rules in the Lexcraft game. (A separate, genre-inspired pack exists; see "Pack: Scrabble-like". Its Q3 to Q8 rules are Locked and it is never Lexcraft branding.)
-- Accounts and matchmaking (except the temporary demo rooms, which have no accounts and list open rooms per venue only).
+- Matchmaking and any forced sign-in. The temporary demo rooms list open rooms per venue only; optional Google accounts for those rooms are the one exception (see "Accounts and profiles"). Guests are never blocked.
 - Online multiplayer, except the temporary demo rooms.
 
 ## Modes and rule packs
@@ -234,7 +234,7 @@ Locked by Keios on 2026-10-27. Plan: `docs/plans/2026-10-27-demo-room-join.md`.
 - **Allowed:** online rooms (create, pick, join; two to four phones, one shared board, private racks) are allowed for the **Beer House pilot**. This is an explicit exception to the demo's "no online multiplayer" and "no matchmaking" lines; it applies to the rooms path only.
 - **Temporary:** a thin path to get real phones into one real game on the live site. It is built so it can be deleted (one core module `src/core/rooms/`, one `server/` folder, one feature folder, one deploy stack, one Caddy block). Removal checklist: plan section 12.3. When it is removed, delete this section and the matching "except the temporary demo rooms" notes.
 - **Rules unchanged:** rooms run the unchanged Lexcraft rules from this file (letters, racks, place/exchange/pass, scoring, game end, dictionaries). The server is authoritative and calls the same core engine. Nothing in rooms adds, changes or replaces a rule; Lexcraft stays not Scrabble.
-- **Everything else stays as locked:** AI opponents, accounts, payments and rewards, native apps, multi-mode rule packs and every other Locked decision above are unchanged. Local pass-and-play and the offline PWA keep working without the rooms server.
+- **Everything else stays as locked:** AI opponents, payments, money-handling rewards, native apps, multi-mode rule packs and every other Locked decision above are unchanged. Local pass-and-play and the offline PWA keep working without the rooms server.
 - **Room administration** (not Lexcraft rules): see Q3 and Q4 below.
 
 ### Locked answers (Q1–Q7)
@@ -249,7 +249,43 @@ All locked by Keios on 2026-10-27.
 | Q4 | Seats | Default **2**, maximum **4** (the host chooses). Online minimum is 2. |
 | Q5 | Printable QR images | **One pinned devDependency** (a QR SVG generator) is allowed, for the table QR kit only. |
 | Q6 | Stack name and port | `lexcraft-rooms` on port **3021** is acceptable (R4 re-checks that the port is free). |
-| Q7 | Guest-facing notices | Show the **venue/table chip** and a **nickname-only line** (no personal data is collected, only a nickname). |
+| Q7 | Guest-facing notices | Show the **venue/table chip** and a **nickname-only line** (no personal data is collected, only a nickname). This holds for guests. Signed-in players are covered by "Accounts and profiles" and the privacy page. |
+
+## Accounts and profiles
+
+Plan: `docs/plans/2026-10-28-beer-house-phase1.md` (units A0 to A4). **Approved defaults** (Keios said "implement everything" on 2026-10-28; every plan section 9 default stands until Keios answers differently). Not Lexcraft rules: accounts are administration around the temporary demo rooms and never enter `src/core/packs`, `src/core/game` or scoring.
+
+- **Optional.** Sign-in is Google only, through Better Auth (no custom auth layer). Nothing requires it: local play, the editor, the offline PWA and QR table join work as a guest and never prompt. No email/password, no other provider, no anonymous accounts (Q3: guests are ticketless; their matches are stored without a user link and are not claimed after a later sign-in).
+- **Account service** `account/` (Bun, stack `lexcraft-account`, `127.0.0.1:3022`, SQLite in a named volume) owns Better Auth, profiles, match records and avatars. It is separate from the rooms server, which stays authoritative for games and keeps working with the account service down. Caddy sends `/api/auth/*` and `/api/account/*` to it; `/api/account/internal/*` is `404` at the edge and needs a bearer token.
+- **Profile** (`Profile` in `src/core/account`): `userId`, `nickname` (same sanitising as a room nickname, 1 to 16 characters, first value is the Google given name or "Khách"), `avatarId`, `ageAffirmedAt`, `updatedAt`. The Google name, email and picture URL stay inside Better Auth and are never copied into the profile or logs. The nickname on a seat is whatever the player typed; the profile only prefills it (Q16).
+- **Room ticket.** A signed-in client asks `POST /api/account/ticket` for a 60-second HMAC-SHA256 ticket `v1.<base64url(payload)>.<signature>` with payload `{ uid, avatar, exp }` (`exp` in epoch seconds; fixed key order; ASCII JSON). The rooms server verifies it with the shared `ACCOUNT_TICKET_SECRET` and no network call; a valid ticket binds the seat to `uid` (server side only, never in a `RoomView`) and supplies the seat's avatar id. An invalid, expired, forged, over-long or longer-lived-than-60-s ticket is refused (`ticket-invalid`); the client fetches one fresh ticket, then joins as a guest. Rejoin by seat token needs no ticket. Core contract: `encodeTicket` / `decodeTicket` / `verifyTicket` over a `TicketSigner` port and a clock; verification never throws.
+- **Sessions** last 90 days, refreshed daily. In-app browsers (Zalo, Facebook/Messenger, Instagram, Line, Android `wv`) cannot do Google OAuth: show an open-in-browser hint instead of starting it (Q13).
+- **Match records.** When a room completes, is ended by a player (Q3) or expires while playing, the rooms server posts one `MatchRecordInput` (key: room id, idempotent) to the account service, retrying in memory (5 s, 30 s, 2 min) and then logging `account-record-dropped` (the one accepted loss window). The record is strict JSON (`parseMatchRecordInput`, canonical form `serializeMatchRecordInput`): venue, table, pack, agreement mode and text, reason (`completed` | `ended` | `expired`), start and finish times, and one entry per seat with nickname, `userId` or `null` for a guest, score and result (`win` | `loss` | `tie` | `none`; `none` for every seat unless the game completed). Signed-in users see their last 50 matches; guest rows are stored but cannot be shown to anyone without an account.
+- **Data lifecycle.** Self-service delete removes user, sessions, profile and avatars; match rows keep the record with the user link removed and the nickname replaced by "Đã xoá" (Q15). Retention: until the user deletes the account or 24 months, whichever first; the 24-month purge job is a follow-up (Q12). Daily local snapshot (14 kept) plus an on-demand pull script (Q14). The privacy copy (vi and en) is a draft for Keios, not legal advice (Q17).
+- **Secrets** live only in host env files read by compose `env_file`; nothing secret is in git or passes through Komodo. Without Google credentials the UI hides sign-in and everything else still ships (Q1).
+
+## Friendly and Friendly Bet
+
+Approved defaults (same status as above). **Room administration, not a rule:** the agreement is recorded and shown; Lexcraft does not move money, confirm that anything was bought, track whether the treat happened (Q10), or change the engine, scoring or any pack. It exists in online rooms only (it needs the server), never in local pass-and-play.
+
+- **Modes** (`ChallengeMode`): `friendly` (default; no reward recorded) and `friendly-bet` (a free-text social agreement such as "loser treats winner a drink"). A Friendly Bet is exactly two seats (Q9); rooms of three or four play Friendly.
+- **Description** (`sanitizeRewardDescription`, shared by core rooms and the account validator): NFC, whitespace runs collapse to one space, trimmed, capped at 80 code points; control, format (bidi, zero-width) and lone-surrogate characters reject the text instead of being repaired; empty is an error. Idempotent. `parseChallenge` also requires the stored text to be in its cleaned form.
+- **Presets** (equal prominence, then free text): loser treats winner to a beer, to a tea or water, to a light snack, or custom (Q8). The create form always shows: "Thỏa thuận vui, tự nguyện. Có thể bỏ qua hoặc chọn đồ không cồn. Lexcraft không xử lý tiền hay đồ uống." Wording is "thỏa thuận vui", never gambling or money words; no UI string may mention money, payment or the other game.
+- **Age tick** (Q11): before creating or agreeing to a bet the player ticks "Tôi từ 18 tuổi trở lên" (soft affirmation, no hard block); stored on the profile for signed-in users, in `localStorage` for guests; the `agree` message carries `ageAffirmed: true` and the server refuses without it.
+- **Flow:** the host's proposal is visible to every seat; the joiner must agree or leave; any change by the host clears all agreements; the server refuses Start until every seat agreed (`challenge-not-agreed`); once the game starts the agreement is frozen; a seat that leaves the lobby drops its agreement.
+- **Outcome from the engine's `winners`:** one winner: "{loser} mời {winner}: {description}"; tie: "Hòa. Không ai phải khao."; ended or expired game: "Ván không có người thắng. Thỏa thuận không áp dụng." The result screen never asks whether the treat happened.
+- **Stored** for every finished room (plain Friendly too, with no reward text): one match record per room. See "Accounts and profiles" for the shape.
+
+## Selfie avatar
+
+Approved defaults (same status as above). Plan unit group V; the provider and image pipeline are decided by the V0 research note (`docs/research/2026-10-28-avatar-provider.md`), so those two choices stay open here until it lands.
+
+- **One fixed house style**, `lexcraft-pub-v1`: a flat, friendly, shoulders-up cartoon portrait with bold outlines and a warm pub palette on a plain coloured background. The prompt lives in code with a version; the user supplies only the selfie. No style picker, no user prompts, no editing. A new look is a new version (`lexcraft-pub-v2`); old avatars keep theirs (Q7).
+- **Consent** (version `v1`): an unticked, explicit consent sheet names the AI provider and says the selfie is used only to make the avatar and is not kept; the client sends `X-Selfie-Consent: v1` and the server refuses without it. The browser crops to a square, downsizes to at most 768 px and re-encodes (this drops EXIF) before upload.
+- **The selfie is never stored.** It exists in memory for one request; it is not written to disk or the database and never logged (a test searches the data directory and logs for it). Only the stylised output is stored, plus the consent version and time. Provider-side retention follows its paid-API terms, verified in V0 (Q5).
+- **Quotas** (Q6): 5 generations per day per signed-in user, 10 per day per guest bucket (device IP hashed with a daily salt; raw IPs are not stored), and a global daily cap (default 150) as a hard cost ceiling. A provider failure does not consume quota. `AVATAR_PROVIDER=off` is the kill switch.
+- **Fallbacks always work:** initials on a colour, and stock avatars in the same style.
+- **Identity of an avatar** (`AvatarId`): 16 random bytes as 22-character unpadded base64url, an unguessable capability but not a secret (anyone in a room sees it). Served at `/api/account/avatar/<id>.webp`, immutable cache. Stored images are WebP (JPEG only if V0 picks that pipeline); selfie uploads accept JPEG, PNG or WebP. A signed-in user's avatar is `profile.avatarId`; a guest keeps `{ id, deleteKey }` in `localStorage` (the delete key has the same format and is secret) and can attach it after signing in. In rooms the avatar shows on lobby seats, the score bar and game over, with initials as the fallback.
 
 ## Technical direction
 
@@ -269,12 +305,12 @@ All locked by Keios on 2026-10-27.
 
 ### Open
 
-- Backend beyond the temporary demo rooms server (the demo is offline-first; link sharing needs none, so a backend is otherwise only relevant for community features).
+- Backend beyond the temporary demo rooms server and the optional account service (the demo is offline-first; link sharing needs none, so a backend is otherwise only relevant for community features).
 - Persistence mechanism for saved games (IndexedDB or localStorage later); not needed by the rules engine. The editor draft already uses localStorage (see Board editor).
 - Saved library of several named boards (the demo keeps one draft plus files and links).
 
 ## Later (not in the demo)
 
 - AI opponents/variants, built on the plain-TypeScript rules engine.
-- Online multiplayer, accounts, and community board sharing.
+- Online multiplayer beyond the temporary demo rooms, forced accounts, and community board sharing.
 - Native apps.
