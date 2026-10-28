@@ -465,3 +465,10 @@ Not covered: 1280x800 for the rooms screens (only `/account` was looked at), iOS
 3. **Real-phone run** on the matrix of section 7 step 8 and the venue QR scan (`docs/venue-qr.md`), using `docs/venue-script.md`.
 4. **Legal and venue review** of the privacy page and the Friendly Bet wording (drafts, not legal advice; Vietnam personal-data rules).
 5. **Host steps**: `scripts/account-secrets.sh`, check port `3022` is free (`ss -ltn`), then the first `./deploy.sh -y` with the secrets present and `LEXCRAFT_ROOMS=force ./deploy.sh -y` once outside venue hours; add the port claims to `ec2.md`.
+
+### Deploy (2026-10-28, `./deploy.sh -y` at `99963a9`)
+
+- Release tag `lexcraft/v2026.10.28.1`. No live rooms at the time (`GET /api/rooms?venue=beer-house` returned `[]`, 17:06 local).
+- `lexcraft-rooms` recreated (`r-63ad2a8758ed`, now with `ACCOUNT_INTERNAL_URL` and the `lexcraft-net` network); `lexcraft` (PWA) redeployed; Caddy site reinstalled.
+- **Account stack skipped by design**: `/etc/komodo/lexcraft-account.env` does not exist on opfaos yet (human step 5 above). So `/api/account/*` and `/api/auth/*` answer `502`, sign-in stays hidden and every client falls back to guest.
+- Production checks: `/healthz` `ok`, `/api/healthz` `ok`, `POST /api/account/internal/matches` `404` at Caddy, `/api/account/healthz` and `/api/auth/ok` `502` until the account stack exists. A production guest run (two contexts, `?venue=beer-house&table=T07`, create, join, start) worked with only the expected `502` on `/api/account/{profile,config}`.
