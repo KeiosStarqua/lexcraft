@@ -28,7 +28,7 @@ export function AccountChip({ className }: { className?: string }) {
         aria-label={fill(copy.chipSignedIn, { name: nickname })}
         className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-border bg-card py-1 pr-4 pl-1.5 text-sm font-medium outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${className ?? ''}`}
       >
-        <Avatar avatarId={avatarId} nickname={nickname} size={32} />
+        <Avatar avatarId={avatarId} nickname={nickname} size={32} decorative />
         <span className="truncate">{nickname}</span>
       </Link>
     )

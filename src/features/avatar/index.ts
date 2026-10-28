@@ -1,3 +1,7 @@
 export { Avatar } from './avatar'
+export { AvatarEntry } from './avatar-entry'
+export { AvatarPage } from './avatar-page'
+export { avatarCopyFor } from './copy'
 export { AvatarStudio } from './avatar-studio'
+export { readGuestAvatar, useGuestAvatar, type GuestAvatar } from './guest-record'
 export { initialsOf } from './initials'

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as AvatarRouteImport } from './routes/avatar'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as NewGameRouteImport } from './routes/new-game'
 import { Route as PlayRouteImport } from './routes/play'
@@ -27,6 +28,11 @@ const IndexRoute = IndexRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AvatarRoute = AvatarRouteImport.update({
+  id: '/avatar',
+  path: '/avatar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditorRoute = EditorRouteImport.update({
@@ -68,6 +74,7 @@ const RoomsCodeRoute = RoomsCodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/avatar': typeof AvatarRoute
   '/editor': typeof EditorRoute
   '/new-game': typeof NewGameRoute
   '/play': typeof PlayRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/avatar': typeof AvatarRoute
   '/editor': typeof EditorRoute
   '/new-game': typeof NewGameRoute
   '/play': typeof PlayRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/avatar': typeof AvatarRoute
   '/editor': typeof EditorRoute
   '/new-game': typeof NewGameRoute
   '/play': typeof PlayRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/avatar'
     | '/editor'
     | '/new-game'
     | '/play'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/avatar'
     | '/editor'
     | '/new-game'
     | '/play'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/avatar'
     | '/editor'
     | '/new-game'
     | '/play'
@@ -138,6 +150,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  AvatarRoute: typeof AvatarRoute
   EditorRoute: typeof EditorRoute
   NewGameRoute: typeof NewGameRoute
   PlayRoute: typeof PlayRoute
@@ -160,6 +173,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/avatar': {
+      id: '/avatar'
+      path: '/avatar'
+      fullPath: '/avatar'
+      preLoaderRoute: typeof AvatarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/editor': {
@@ -227,6 +247,7 @@ const RoomsRouteWithChildren = RoomsRoute._addFileChildren(RoomsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  AvatarRoute: AvatarRoute,
   EditorRoute: EditorRoute,
   NewGameRoute: NewGameRoute,
   PlayRoute: PlayRoute,

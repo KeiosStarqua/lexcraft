@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { SignOut } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Avatar, AvatarStudio } from '@/features/avatar'
+import { Avatar, AvatarEntry, avatarCopyFor, useGuestAvatar } from '@/features/avatar'
 import { sessionQueryKey, signOutOfAccount, useAccountConfig, useSession, useSetSession } from '@/shared/auth'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -43,6 +43,7 @@ export function AccountPage() {
   const config = useAccountConfig()
   const setSession = useSetSession()
   const queryClient = useQueryClient()
+  const guestAvatar = useGuestAvatar()
   const [notice, setNotice] = useState<Notice>(null)
   const [signOutFailed, setSignOutFailed] = useState(false)
   const [signInError, setSignInError] = useState(false)
@@ -117,6 +118,10 @@ export function AccountPage() {
                 {signInError ? copy.signInFailed : ''}
               </p>
             </Card>
+            <Card>
+              <CardTitle>{avatarCopyFor(lang).entryTitle}</CardTitle>
+              <AvatarEntry lang={lang} hasAvatar={guestAvatar !== null} />
+            </Card>
             {import.meta.env.DEV ? <DevSignIn lang={lang} /> : null}
           </>
         ) : null}
@@ -124,7 +129,7 @@ export function AccountPage() {
         {session.status === 'signed-in' ? (
           <>
             <Card className="flex-row items-center gap-4">
-              <Avatar avatarId={session.profile.avatarId} nickname={session.profile.nickname} size={56} />
+              <Avatar avatarId={session.profile.avatarId} nickname={session.profile.nickname} size={56} decorative />
               <p className="min-w-0 truncate text-xl font-semibold">{session.profile.nickname}</p>
             </Card>
             <NicknameForm
@@ -137,7 +142,7 @@ export function AccountPage() {
             <Card>
               <CardTitle>{copy.avatarTitle}</CardTitle>
               {session.profile.avatarId === null ? <CardDescription>{copy.avatarNone}</CardDescription> : null}
-              <AvatarStudio />
+              <AvatarEntry lang={lang} hasAvatar={session.profile.avatarId !== null} />
             </Card>
             <MatchHistory />
             <Card>
