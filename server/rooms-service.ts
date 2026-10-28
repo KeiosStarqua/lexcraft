@@ -1,5 +1,7 @@
 import {
   DEFAULT_ROOM_LANGUAGES,
+  agreeChallenge,
+  buildMatchRecord,
   createRoom,
   endAbandoned,
   errorMessage,
@@ -11,11 +13,13 @@ import {
   listOpenRooms,
   parseClientMessage,
   serialize,
+  setChallenge,
   setConnected,
   startRoom,
   submitMove,
   viewFor,
   type AvatarId,
+  type ChallengeInput,
   type ClientMessage,
   type JoinMessage,
   type Random,
@@ -27,6 +31,7 @@ import {
   type RoomResult,
   type ServerMessage,
 } from '@/core'
+import type { MatchRecorder } from './account-client'
 import type { DictionaryStore } from './dictionaries'
 import { silentLogger, type Logger } from './logger'
 import type { TicketVerifier } from './ticket-verifier'
@@ -95,6 +100,12 @@ export interface RoomsServiceOptions {
    * not set: a join that carries a ticket is then treated as a guest join.
    */
   readonly tickets?: TicketVerifier
+  /**
+   * Receives the record of every started game that finishes, is ended or expires
+   * (plan unit F2). Absent when the account service is not configured: nothing
+   * is posted. Never awaited, so a slow or missing account service cannot delay a game.
+   */
+  readonly records?: MatchRecorder
 }
 
 /** One open socket of a room. */
@@ -149,7 +160,7 @@ export interface RoomsService {
 }
 
 export function createRoomsService(options: RoomsServiceOptions): RoomsService {
-  const { engine, dictionaries, random, tickets } = options
+  const { engine, dictionaries, random, tickets, records } = options
   const now = options.now ?? Date.now
   const log = options.logger ?? silentLogger
   const limits: ServiceLimits = { ...DEFAULT_LIMITS, ...options.limits }
@@ -157,6 +168,8 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
   const rooms = new Map<string, Room>()
   const sessions = new Map<string, Set<Session>>()
   const creates = new Map<string, number[]>()
+  /** Room ids already handed to the poster (pruned when the room is removed). */
+  const recorded = new Set<string>()
   let sessionCount = 0
 
   // ------------------------------------------------------------ helpers
@@ -202,6 +215,23 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
     }
   }
 
+  /**
+   * Hands the record of a room that really played to the account poster, once per room.
+   * `buildMatchRecord` answers `null` for a lobby that never started and for any room
+   * that did not end the way its outcome says, so the reason is the outcome's own.
+   */
+  function recordEnded(room: Room): void {
+    if (!records || room.outcome === null || recorded.has(room.id)) return
+    const record = buildMatchRecord(room, room.outcome.reason)
+    if (record === null) return
+    recorded.add(room.id)
+    try {
+      records.record(record, room.code)
+    } catch {
+      log('account-record-dropped', { code: room.code, attempts: 0, refused: false })
+    }
+  }
+
   /** Stores the new room and logs status transitions (never nicknames or tokens). */
   function commit(prev: Room | null, next: Room): void {
     rooms.set(next.code, next)
@@ -219,6 +249,7 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
     if (next.status === 'playing') log('room.started', { code: next.code, players: next.players.length })
     else if (next.status === 'finished') log('room.finished', { code: next.code, version: next.version })
     else if (next.status === 'closed') log('room.closed', { code: next.code, reason: next.closedReason })
+    if (next.status === 'finished' || next.status === 'closed') recordEnded(next)
   }
 
   function withinMessageRate(session: Session): boolean {
@@ -250,12 +281,13 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
       return busy('Too many rooms created from this device. Try again in a few minutes', 'rate-limited')
     }
     if (!isObject(body)) return invalid('Send a JSON object')
-    const { venue, table, config } = body
+    const { venue, table, config, challenge } = body
     if (venue !== undefined && typeof venue !== 'string') return invalid('Venue label is not valid')
     if (table !== undefined && table !== null && typeof table !== 'string') {
       return invalid('Table label is not valid')
     }
     if (config !== undefined && !isObject(config)) return invalid('Room settings are not valid')
+    if (challenge !== undefined && !isObject(challenge)) return invalid('Agreement is not valid')
     const { maxPlayers, languages, boardPayload } = config ?? {}
     if (maxPlayers !== undefined && typeof maxPlayers !== 'number') return invalid('Seats must be a number')
     if (boardPayload !== undefined && typeof boardPayload !== 'string') return invalid('Board is not valid')
@@ -279,6 +311,8 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
         venue,
         table,
         config: { maxPlayers, languages: chosen, boardPayload },
+        // Raw text: `createRoom` cleans it and answers `challenge-invalid` when it cannot be used.
+        ...(challenge === undefined ? {} : { challenge: challenge as unknown as ChallengeInput }),
       },
       { now: now(), random, rooms: rooms.values() },
     )
@@ -473,6 +507,12 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
       case 'start':
         apply(session, (room, seat) => startRoom(room, seat, { now: now(), engine }))
         return
+      case 'challenge':
+        apply(session, (room, seat) => setChallenge(room, seat, message.challenge, now()))
+        return
+      case 'agree':
+        apply(session, (room, seat) => agreeChallenge(room, seat, { ageAffirmed: message.ageAffirmed }, now()))
+        return
       case 'end':
         apply(session, (room, seat) => endAbandoned(room, seat, now()))
         return
@@ -504,10 +544,12 @@ export function createRoomsService(options: RoomsServiceOptions): RoomsService {
     for (const room of kept) rooms.set(room.code, room)
     for (const room of closed) {
       log('room.closed', { code: room.code, reason: room.closedReason })
+      recordEnded(room)
       broadcast(room)
     }
     for (const room of removed) {
       rooms.delete(room.code)
+      recorded.delete(room.id)
       for (const session of [...(sessions.get(room.code) ?? [])]) dropSession(session, CLOSE_NORMAL, 'room-ended')
       log('room.removed', { code: room.code, status: room.status })
     }

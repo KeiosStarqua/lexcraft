@@ -6,7 +6,8 @@ import { startRoomsServer } from './server'
 /**
  * Entry point of the temporary demo rooms server (plan R2). Environment:
  * PORT, HOST, ALLOWED_ORIGINS, DICTIONARY_DIR, LEXCRAFT_DEV=1, and the optional
- * ACCOUNT_TICKET_SECRET (verifies room tickets of signed-in players; unset = guests only).
+ * ACCOUNT_TICKET_SECRET (verifies room tickets of signed-in players; unset = guests only),
+ * and the optional pair ACCOUNT_INTERNAL_URL + ACCOUNT_INTERNAL_TOKEN (posts match records; either unset = nothing is posted).
  */
 
 const log = createConsoleLogger()
@@ -29,7 +30,12 @@ dictionaries.ensure(['en', 'vi']).catch((error: unknown) => {
 })
 
 const server = startRoomsServer(config, { dictionaries, logger: log })
-log('server.started', { url: server.url, dev: config.dev, tickets: config.ticketSecret !== undefined })
+log('server.started', {
+  url: server.url,
+  dev: config.dev,
+  tickets: config.ticketSecret !== undefined,
+  records: config.accountUrl !== undefined && config.accountToken !== undefined,
+})
 
 const shutdown = (signal: string) => {
   log('server.stopping', { signal })

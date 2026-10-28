@@ -39,6 +39,20 @@ describe('loadConfig', () => {
     })
   })
 
+  test('ACCOUNT_INTERNAL_URL and ACCOUNT_INTERNAL_TOKEN are optional and trimmed', () => {
+    const none = loadConfig({})
+    expect('accountUrl' in none || 'accountToken' in none).toBe(false)
+    expect('accountUrl' in loadConfig({ ACCOUNT_INTERNAL_URL: '   ' })).toBe(false)
+    const both = loadConfig({ ACCOUNT_INTERNAL_URL: ' http://lexcraft-account:3022/ ', ACCOUNT_INTERNAL_TOKEN: ' tok ' })
+    expect(both).toMatchObject({ accountUrl: 'http://lexcraft-account:3022', accountToken: 'tok' })
+    // The compose file always sets the URL; the token comes from an optional env file.
+    const urlOnly = loadConfig({ ACCOUNT_INTERNAL_URL: 'http://lexcraft-account:3022' })
+    expect(urlOnly.accountUrl).toBe('http://lexcraft-account:3022')
+    expect('accountToken' in urlOnly).toBe(false)
+    expect(() => loadConfig({ ACCOUNT_INTERNAL_URL: 'not a url' })).toThrow(ConfigError)
+    expect(() => loadConfig({ ACCOUNT_INTERNAL_URL: 'ftp://x.test' })).toThrow(ConfigError)
+  })
+
   test('ACCOUNT_TICKET_SECRET is optional: absent means no ticketSecret key at all', () => {
     expect('ticketSecret' in loadConfig({})).toBe(false)
     expect('ticketSecret' in loadConfig({ ACCOUNT_TICKET_SECRET: '   ' })).toBe(false)

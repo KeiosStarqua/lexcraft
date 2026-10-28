@@ -4,7 +4,10 @@
  * (dev defaults: `127.0.0.1:3021`, plus the Vite dev origin) and the optional
  * `ACCOUNT_TICKET_SECRET` (plan unit A4): the same value as the account
  * service, which lets the server verify the room tickets of signed-in players.
- * Unset, every join is a guest join and a ticket is ignored.
+ * Unset, every join is a guest join and a ticket is ignored. Unit F2 adds the
+ * optional pair `ACCOUNT_INTERNAL_URL` + `ACCOUNT_INTERNAL_TOKEN`: with both set,
+ * a finished game is posted to the account service as a match record; with either
+ * missing nothing is posted and nothing else changes.
  */
 
 export const DEFAULT_PORT = 3021
@@ -22,6 +25,10 @@ export interface ServerConfig {
   readonly dictionaryDir: string
   /** Shared HMAC key of room tickets; absent = tickets are not verified (guest joins only). Never logged. */
   readonly ticketSecret?: string
+  /** Base URL of the account service (no trailing slash); records are posted only when this and the token are both set. */
+  readonly accountUrl?: string
+  /** Bearer token of the account service's internal routes. Never logged. */
+  readonly accountToken?: string
 }
 
 export class ConfigError extends Error {
@@ -62,6 +69,19 @@ export function loadConfig(env: Env): ServerConfig {
     throw new ConfigError(`ACCOUNT_TICKET_SECRET must be at least ${MIN_TICKET_SECRET_LENGTH} characters`)
   }
 
+  const rawAccountUrl = text(env.ACCOUNT_INTERNAL_URL)
+  let accountUrl: string | undefined
+  if (rawAccountUrl !== undefined) {
+    try {
+      const parsed = new URL(rawAccountUrl)
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol')
+      accountUrl = rawAccountUrl.replace(/\/+$/, '')
+    } catch {
+      throw new ConfigError('ACCOUNT_INTERNAL_URL is not a valid http(s) URL')
+    }
+  }
+  const accountToken = text(env.ACCOUNT_INTERNAL_TOKEN)
+
   return {
     port,
     hostname,
@@ -69,5 +89,7 @@ export function loadConfig(env: Env): ServerConfig {
     allowedOrigins: origins,
     dictionaryDir: text(env.DICTIONARY_DIR) ?? DEFAULT_DICTIONARY_DIR,
     ...(ticketSecret === undefined ? {} : { ticketSecret }),
+    ...(accountUrl === undefined ? {} : { accountUrl }),
+    ...(accountToken === undefined ? {} : { accountToken }),
   }
 }
