@@ -421,7 +421,7 @@ Run against production after the R6 deploy. Use two real phones (for example one
 - Payments, wagers, money handling, drink or reward fulfilment; the Friendly Bet / reward step from the research brief.
 - House Challenge, venue discounts or promotions.
 - Full Beer House admin, venue registry, venue landing `/v/:slug`, analytics/metrics dashboards (a single `console` line on create/start/finish in the server is the only telemetry).
-- Accounts, login, profiles, friends lists, global matchmaking, public global room browse (listing is per venue only).
+- Accounts, login, profiles, friends lists, global matchmaking, public global room browse (listing is per venue only). (Optional Google accounts, Friendly / Friendly Bet and selfie avatars are now covered by `docs/plans/2026-10-28-beer-house-phase1.md`; money, payments and fulfilment tracking stay out of scope.)
 - AI opponents, spectators, chat, emojis, rematch flow, leaderboards, saved/resumable games across a server restart.
 - Multi-mode rule packs and Units A–E (link only, section 10); Crossword or Scrabble-like online play.
 - A durable store, multi-instance scale-out, Cloudflare Workers / Durable Objects (named as the production follow-up in section 5.2).
