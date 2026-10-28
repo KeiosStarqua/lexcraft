@@ -5,6 +5,7 @@ import { parseEnvelope, serializeEnvelope } from '../../schema/envelope-json'
 import type { MoveError, MoveEvent, MoveKind, ScoreBreakdown } from '../../schema/events'
 import { errResult, okResult, type Result } from '../../schema/result'
 import type { PackEnv, SessionEnvelope, SessionSetup } from '../../schema/session'
+import { checkMoveShape, optionalCoord, requiredCoord } from '../move-guard'
 import type { HasPackEnv, MoveCheck, MoveOutcome, PackCapabilities, RulePack } from '../types'
 import {
   crosswordAlphabet,
@@ -205,7 +206,18 @@ function finish(s: CrosswordSession, pack: CrosswordPackState, events: MoveEvent
   }
 }
 
+const MOVE_SHAPES = {
+  'set-letter': (move: Record<string, unknown>) =>
+    requiredCoord(move.x) && requiredCoord(move.y) && (move.letter === null || typeof move.letter === 'string'),
+  check: (move: Record<string, unknown>) =>
+    typeof move.scope === 'string' && optionalCoord(move.x) && optionalCoord(move.y) && (move.dir === undefined || typeof move.dir === 'string'),
+  reveal: (move: Record<string, unknown>) =>
+    typeof move.scope === 'string' && requiredCoord(move.x) && requiredCoord(move.y) && (move.dir === undefined || typeof move.dir === 'string'),
+}
+
 function applyMove(s: CrosswordSession, move: CrosswordMove): MoveOutcome<CrosswordPackState> {
+  const malformed = checkMoveShape(move, MOVE_SHAPES)
+  if (malformed) return { ok: false, error: malformed }
   if (s.status === 'finished') return fail('finished', 'This puzzle is already solved')
   const pack = s.pack
   switch (move.kind) {

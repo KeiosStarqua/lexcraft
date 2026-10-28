@@ -6,6 +6,7 @@ import { errResult, okResult, type Result } from '../../schema/result'
 import type { PackEnv, SessionSetup } from '../../schema/session'
 import type { Tile } from '../../schema/tile'
 import { RACK_SIZE, shuffle } from '../../tiles'
+import { checkMoveShape, isPlacementList, isTileRefList } from '../move-guard'
 import type { MoveCheck, MoveOutcome, PackCapabilities, RulePack } from '../types'
 import { withModeBoard, PREMIUM_15_ID } from './boards'
 import { DEFAULT_SCRABBLE_LIKE_CONFIG, parseScrabbleLikeConfig, type ScrabbleLikeConfig } from './config'
@@ -81,7 +82,15 @@ function finish(s: ScrabbleLikeSession, reason: EndReport['reason']): ScrabbleLi
   }
 }
 
+const MOVE_SHAPES = {
+  place: (move: Record<string, unknown>) => isPlacementList(move.placements),
+  exchange: (move: Record<string, unknown>) => isTileRefList(move.tiles),
+  pass: () => true,
+}
+
 function applyMove(s: ScrabbleLikeSession, move: ScrabbleLikeMove): MoveOutcome<ScrabbleLikePackState> {
+  const malformed = checkMoveShape(move, MOVE_SHAPES)
+  if (malformed) return { ok: false, error: malformed }
   if (s.status !== 'in-progress') return error('game-over', 'The game is over')
   const player = s.currentPlayerIndex
   const events: MoveEvent[] = []
@@ -257,7 +266,7 @@ export const scrabbleLikePack: RulePack<ScrabbleLikeConfig, ScrabbleLikePackStat
   applyMove,
   /** Points a play would earn, words and full-rack bonus. The dictionary is not asked (use `validateMove`). */
   scoreMove(s, move): ScoreBreakdown | null {
-    if (move.kind !== 'place' || s.status !== 'in-progress') return null
+    if (checkMoveShape(move, MOVE_SHAPES) || move.kind !== 'place' || s.status !== 'in-progress') return null
     const result = analyzePlay(s, move.placements, false)
     if (!result.ok) return null
     const { words, bonus, total } = result.analysis

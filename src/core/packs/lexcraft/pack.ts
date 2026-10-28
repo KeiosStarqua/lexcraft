@@ -8,6 +8,7 @@ import type { HasPackEnv, MoveCheck, MoveOutcome, PackCapabilities, RulePack } f
 import { exchangeTiles, passTurn, placeMove } from './actions'
 import { analyzePlacement, type ActionError } from './place'
 import type { Placement } from '../shared'
+import { checkMoveShape, isPlacementList, isStringList } from '../move-guard'
 import { createGame, validateGameSetupFull, type GameState } from './state'
 
 /** Lexcraft has nothing configurable yet (plan section 5.1). */
@@ -121,7 +122,15 @@ function newTiles(words: readonly { cells: readonly { x: number; y: number; lett
   return tiles
 }
 
+const MOVE_SHAPES = {
+  place: (move: Record<string, unknown>) => isPlacementList(move.placements),
+  exchange: (move: Record<string, unknown>) => isStringList(move.letters),
+  pass: () => true,
+}
+
 function applyMove(s: LexcraftSession, move: LexcraftMove): MoveOutcome<LexcraftPackState> {
+  const malformed = checkMoveShape(move, MOVE_SHAPES)
+  if (malformed) return { ok: false, error: malformed }
   const game = toGameState(s)
   const player = s.currentPlayerIndex
   const events: MoveEvent[] = []
@@ -206,7 +215,7 @@ export const lexcraftPack: RulePack<LexcraftConfig, LexcraftPackState, LexcraftM
   },
   applyMove,
   scoreMove(s, move): ScoreBreakdown | null {
-    if (move.kind !== 'place' || s.status !== 'in-progress') return null
+    if (checkMoveShape(move, MOVE_SHAPES) || move.kind !== 'place' || s.status !== 'in-progress') return null
     const result = analyzePlacement(toGameState(s), move.placements)
     if (!result.ok) return null
     const { words, score } = result.analysis
