@@ -162,7 +162,23 @@ Owner: Unit A (done). The whole "Locked decisions (demo)" part of this file is t
 
 ### Pack: Crossword
 
-Owner: Unit B. **Not implemented** (registered stub). Proposed in the plan, not decided: solo solve-the-puzzle mode on `blocked`/`plain` cells with a puzzle in `SessionSetup.data`, check and reveal moves, no dictionary. Open questions Q1, Q2 and Q9 of the plan apply; the owner records answers here as Proposed and flips them to Locked only after Keios approves.
+Owner: Unit B. **Implemented** (plan section 5.2). Open questions below are **Proposed** (plan defaults), not Locked; Keios flips them.
+
+Rules:
+
+- A solve-the-puzzle mode on the shared board. Black cells are `blocked`, white cells `plain`; no new cell ids. No start cell, no dictionary, no rack, no bag, no turns, no scoring.
+- The puzzle is Crossword puzzle v1 (`title`, `language` en or vi, `solution`, `clues`, optional `author`, `width` and `height`). `solution` is row-major, one character per cell, `.` for black. Letters are the puzzle language's alphabet; vi solutions are toneless like vi tiles. A built-in puzzle is picked with `/play?mode=crossword&puzzle=<id>` (`mini-en-1`, `mini-vi-1`, hand-written for Lexcraft). A puzzle file is a Board file v2 with `pack: "crossword"` and the puzzle in `data`; crossword puzzles are not link-shared.
+- Numbering is derived, never stored: scan row-major; a white cell gets the next number if it starts an across entry (no white cell to its left, one to its right) or a down entry (same, vertically). An entry has at least 2 letters; a single white cell between blacks gets no number. A white cell that is in no entry is invalid.
+- A puzzle is valid only if the solution length and alphabet are right, its `.` cells equal the board's `blocked` cells, every derived entry has a clue and every clue has an entry. Errors name the cell or clue.
+- Moves: `set-letter` (write or clear a letter in a white cell; refused on black or revealed cells and for letters outside the alphabet; clears that cell's check mark), `check` (cell, entry or grid: marks each filled cell `ok` or `wrong` against the solution, leaves empty cells unmarked, counts one check; refused with "nothing to check" when the scope is empty), `reveal` (cell or entry: fills from the solution, locks the cell, counts each revealed cell).
+- The puzzle is solved when every white cell equals the solution (status `finished`, winner is the one player); a finished puzzle accepts no more moves. The result shows checks used and cells revealed. Revealed cells and checks do not stop a win.
+- UI: entry numbers in cell corners, selected entry tint, clue bar with previous / next clue, tap the selected cell again to switch across / down, on-screen keyboard of the puzzle alphabet plus physical keys (letters, arrows, Backspace, Tab, Space), Clues list, Check and Reveal sheets, solved panel. Wrong cells carry a slash, not only a colour.
+
+Proposed answers (plan section 6):
+
+- **Q1 players: Proposed, solo only (exactly 1 player).** Pass-and-play or co-op crossword is deferred.
+- **Q2 reveal: Proposed, included** (cell and entry), counted in the result summary.
+- **Q9 authoring: Proposed, no editor authoring.** Puzzles are hand-authored JSON (built-in samples or a Board file v2); the board editor stays Lexcraft / Scrabble-like painting.
 
 ### Pack: Scrabble-like
 
