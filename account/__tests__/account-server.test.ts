@@ -356,10 +356,10 @@ describe('internal routes', () => {
     expect(res.status).toBe(401)
   })
 
-  test('with the token the stub answers 501 and unknown internal paths 404', async () => {
+  test('with the token an empty record is 400 and unknown internal paths 404', async () => {
     const server = await boot()
     const auth = { authorization: `Bearer ${INTERNAL_TOKEN}` }
-    expect((await internal(server, '/api/account/internal/matches', auth)).status).toBe(501)
+    expect((await internal(server, '/api/account/internal/matches', auth)).status).toBe(400)
     expect((await internal(server, '/api/account/internal/nothing', auth)).status).toBe(404)
   })
 
@@ -370,13 +370,7 @@ describe('internal routes', () => {
   })
 })
 
-describe('stubs for later units', () => {
-  test('matches answers 501 until F2', async () => {
-    const server = await boot()
-    const { cookie } = await mintSession(server)
-    expect((await call(server, '/api/account/matches', { cookie })).status).toBe(501)
-  })
-
+describe('config', () => {
   test('avatarGeneration follows the avatar provider', async () => {
     const server = await boot({}, { avatar: { stylizer: createFakeStylizer() } })
     expect(((await (await call(server, '/api/account/config')).json()) as { avatarGeneration: boolean }).avatarGeneration).toBe(true)

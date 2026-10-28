@@ -1,4 +1,5 @@
 import core from './001_core.sql' with { type: 'text' }
+import matches from './010_matches.sql' with { type: 'text' }
 import avatar from './020_avatar.sql' with { type: 'text' }
 
 /**
@@ -15,5 +16,6 @@ export interface Migration {
 
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'core', sql: core },
+  { version: 10, name: 'matches', sql: matches },
   { version: 20, name: 'avatar', sql: avatar },
 ]

@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite'
 import { avatarEraser } from './avatar/eraser'
 import type { Logger } from './logger'
+import { matchesEraser } from './matches'
 
 /**
  * Registry of per-feature user erasers (plan 5.1, Q15). Account deletion
@@ -31,7 +32,7 @@ const eraseProfile: UserEraser = {
 }
 
 /** Built-in erasers. Append, do not reorder: later features may depend on earlier ones having run. */
-export const ERASERS: readonly UserEraser[] = [eraseProfile, avatarEraser]
+export const ERASERS: readonly UserEraser[] = [eraseProfile, avatarEraser, matchesEraser]
 
 export interface EraseRegistry {
   run(userId: string): Promise<void>

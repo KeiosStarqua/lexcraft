@@ -10,6 +10,7 @@ import { BACKUP_DIR, DB_FILE, createSnapshotter, newestSnapshotAge, openDatabase
 import { ERASERS, createEraseRegistry, type UserEraser } from './erase'
 import { createOriginPolicy, errorResponse, isWriteMethod, methodNotAllowed, notFound, unauthorized } from './http'
 import { createConsoleLogger, type Logger } from './logger'
+import { createMatchStore, type MatchStore } from './matches'
 import { MIGRATIONS, type Migration } from './migrations'
 import { createProfileStore, type ProfileStore } from './profile-store'
 import { buildRoutes, createRouter } from './routes'
@@ -52,6 +53,7 @@ export interface RunningAccountServer {
   readonly auth: AuthFacade
   readonly profiles: ProfileStore
   readonly avatars: AvatarService
+  readonly matches: MatchStore
   readonly snapshots: Snapshotter
   stop(): Promise<void>
 }
@@ -109,6 +111,7 @@ export async function startAccountServer(config: ServiceConfig, deps: AccountDep
     throw error
   }
 
+  const matches = createMatchStore(db, now)
   const signer: TicketSigner | null = config.ticketSecret ? await createHmacSigner(config.ticketSecret) : null
   if (!signer) logger('config.ticket-secret-missing', {})
   const ctx: RouteContext = {
@@ -120,6 +123,7 @@ export async function startAccountServer(config: ServiceConfig, deps: AccountDep
     now,
     logger,
     avatars,
+    matches,
     avatarGeneration: () => avatars.enabled,
   }
   const match = createRouter(buildRoutes(config))
@@ -176,6 +180,7 @@ export async function startAccountServer(config: ServiceConfig, deps: AccountDep
     auth,
     profiles,
     avatars,
+    matches,
     snapshots,
     async stop() {
       clearInterval(snapshotTimer)

@@ -4,6 +4,7 @@ import type { AuthFacade, SessionUser } from '../auth'
 import type { AvatarService } from '../avatar'
 import type { ServiceConfig } from '../config'
 import type { Logger } from '../logger'
+import type { MatchStore } from '../matches'
 import type { ProfileStore } from '../profile-store'
 import { unauthorized } from '../http'
 
@@ -18,6 +19,7 @@ export interface RouteContext {
   readonly now: () => number
   readonly logger: Logger
   readonly avatars: AvatarService
+  readonly matches: MatchStore
   /** `true` when a provider is configured; stock avatars never depend on it. */
   readonly avatarGeneration: () => boolean
 }
