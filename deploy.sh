@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy Lexcraft through the operator CLI (`opfa-deploy`, Komodo stacks `lexcraft-rooms` and `lexcraft` on OpfaOS).
+# Deploy Lexcraft through the operator CLI (`opfa-deploy`, Komodo stacks `lexcraft-account`, `lexcraft-rooms` and `lexcraft` on OpfaOS).
 # This file only declares Lexcraft's parameters; build, image ship, Komodo and health live in
 # `opfa-deploy` and scripts/komodo-deploy.sh. Requires `opfa-deploy` on PATH, installed from opfa-aws-manage:
 #   pnpm --dir tools/opfa-deploy install-local
@@ -13,13 +13,16 @@ usage() {
   cat <<'USAGE'
 Usage: ./deploy.sh [--dry-run] [-y]
 
-Builds the PWA and the rooms server bundle plus linux/arm64 images on this machine, loads them on
-OpfaOS, deploys Komodo stack `lexcraft-rooms` (127.0.0.1:3021, only when its inputs changed; see
-LEXCRAFT_ROOMS in scripts/komodo-deploy.sh) and then stack `lexcraft` (127.0.0.1:3020), ensures the
-Cloudflare DNS record and the Caddy site (/api/* -> rooms, rest -> PWA), then polls
+Builds the PWA and the account and rooms server bundles plus linux/arm64 images on this machine, loads
+them on OpfaOS and deploys three Komodo stacks in this order: `lexcraft-account` (127.0.0.1:3022; only
+when its inputs changed and only when the host env file /etc/komodo/lexcraft-account.env exists, else
+skipped with a warning; see LEXCRAFT_ACCOUNT), `lexcraft-rooms` (127.0.0.1:3021; only when its inputs
+changed; see LEXCRAFT_ROOMS) and `lexcraft` (127.0.0.1:3020). It creates the shared Docker network
+`lexcraft-net` first, ensures the Cloudflare DNS record and the Caddy site (/api/auth + /api/account
+-> account, /api/account/internal -> 404, /api/* -> rooms, rest -> PWA), then polls
 https://lexcraft.openfarmgroup.com/healthz.
 
-  --dry-run   Print the plan for both stacks and run `opfa-deploy plan` (deploys nothing)
+  --dry-run   Print the plan for all three stacks and run `opfa-deploy plan` (deploys nothing; needs no host files)
   -y, --yes   Skip the dirty-tree confirmation
 
 Standing rule: after a meaningful change that ships in the PWA is committed on main, redeploy
