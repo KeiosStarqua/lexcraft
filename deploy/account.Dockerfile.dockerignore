@@ -1,0 +1,5 @@
+# Image context for deploy/account.Dockerfile: only the service bundle and the /data placeholder.
+# BuildKit uses this file instead of the root .dockerignore for this Dockerfile.
+*
+!dist/account/main.js
+!deploy/account-data/.keep

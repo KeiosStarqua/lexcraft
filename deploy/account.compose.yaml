@@ -1,0 +1,65 @@
+# Komodo stack `lexcraft-account` on server `opfaos`: the account service (Better Auth + SQLite;
+# plan docs/plans/2026-10-28-beer-house-phase1.md, unit A2). Optional by design: rooms and the PWA
+# work without it, and guests are never blocked.
+# Image `lexcraft-account` is built on the operator laptop (linux/arm64) and loaded with
+# `opfa-deploy image ship`; it is never pulled (`pull_policy: never`). Container port 3022 is
+# published on 127.0.0.1:3022 only. Caddy routes /api/auth/* and /api/account/* to it
+# (deploy/caddy/lexcraft.caddy) and answers 404 for /api/account/internal/*. The rooms server
+# reaches it as http://lexcraft-account:3022 over the shared network `lexcraft-net`.
+# State: SQLite in the named volume `lexcraft-account-data` (/data), snapshots in /data/backups.
+# Secrets: only in the host file /etc/komodo/lexcraft-account.env (root, mode 600), read by compose
+# `env_file`, so no secret reaches Komodo, this file or git. Create it with
+# scripts/account-secrets.sh. `required: false` keeps `docker compose config` working on machines
+# without the file; scripts/komodo-deploy.sh never deploys this stack while the host file is missing,
+# and the service refuses to start without BETTER_AUTH_SECRET.
+# `lexcraft-net` is created by scripts/komodo-deploy.sh before any stack (external, idempotent).
+
+name: lexcraft-account
+
+services:
+  lexcraft-account:
+    image: lexcraft-account:latest
+    pull_policy: never
+    container_name: lexcraft-account
+    restart: unless-stopped
+    mem_limit: 256m
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:3022:3022"
+    networks:
+      - lexcraft-net
+    env_file:
+      - path: /etc/komodo/lexcraft-account.env
+        required: false
+    environment:
+      PORT: "3022"
+      HOST: "0.0.0.0"
+      DATA_DIR: "/data"
+      BETTER_AUTH_URL: "https://lexcraft.openfarmgroup.com"
+      ALLOWED_ORIGINS: "https://lexcraft.openfarmgroup.com"
+      AVATAR_PROVIDER: "gemini"
+      AVATAR_DAILY_CAP: "150"
+    volumes:
+      - lexcraft-account-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3022/api/account/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+networks:
+  lexcraft-net:
+    external: true
+    name: lexcraft-net
+
+volumes:
+  lexcraft-account-data:
+    name: lexcraft-account-data
