@@ -1,10 +1,25 @@
-# Lexcraft on lexcraft.openfarmgroup.com (Komodo stacks `lexcraft` and `lexcraft-rooms`).
-#   /api/*  -> 127.0.0.1:3021  temporary demo rooms server (HTTP + WebSocket upgrade)
-#   others  -> 127.0.0.1:3020  static PWA (nginx)
+# Lexcraft on lexcraft.openfarmgroup.com (Komodo stacks `lexcraft`, `lexcraft-rooms`, `lexcraft-account`).
+#   /api/account/internal/*          -> 404   server-to-server only (rooms -> account over lexcraft-net)
+#   /api/auth/*, /api/account/*      -> 127.0.0.1:3022  account service (Better Auth, profile, tickets, avatars)
+#   /api/*                           -> 127.0.0.1:3021  temporary demo rooms server (HTTP + WebSocket upgrade)
+#   others                           -> 127.0.0.1:3020  static PWA (nginx)
+# `handle` blocks are mutually exclusive; the specific ones come first. The 404 for internal routes
+# is defence in depth: the account service also demands the bearer token there.
 # Installed to /etc/caddy/sites/lexcraft.caddy on OpfaOS by scripts/install-caddy-site.sh.
-# Rollback of the rooms feature: remove the `handle /api/*` block and reinstall.
+# Rollback of the rooms feature: remove the `handle /api/*` block. Rollback of accounts: remove the
+# three account blocks (`/api/auth/*` and `/api/account/*` then fall through to rooms, which answers 404).
+# Both: reinstall with scripts/install-caddy-site.sh.
 lexcraft.openfarmgroup.com {
 	encode gzip
+	handle /api/account/internal/* {
+		respond "not found" 404
+	}
+	handle /api/auth/* {
+		reverse_proxy 127.0.0.1:3022
+	}
+	handle /api/account/* {
+		reverse_proxy 127.0.0.1:3022
+	}
 	handle /api/* {
 		reverse_proxy 127.0.0.1:3021
 	}

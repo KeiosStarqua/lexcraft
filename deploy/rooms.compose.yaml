@@ -4,7 +4,11 @@
 # `opfa-deploy image ship`; it is never pulled (`pull_policy: never`). Container port 3021 is
 # published on 127.0.0.1:3021 only. Caddy routes https://lexcraft.openfarmgroup.com/api/* to it
 # (deploy/caddy/lexcraft.caddy). Rooms live in memory: redeploying this stack ends live games.
-# No secrets in this file.
+# No secrets in this file. It joins the shared network `lexcraft-net` (created by
+# scripts/komodo-deploy.sh) to reach the account service as http://lexcraft-account:3022, and reads
+# the optional host file /etc/komodo/lexcraft-rooms.env (ACCOUNT_TICKET_SECRET and
+# ACCOUNT_INTERNAL_TOKEN, written by scripts/account-secrets.sh; `required: false`: without it rooms
+# behave exactly as before).
 
 name: lexcraft-rooms
 
@@ -18,11 +22,17 @@ services:
     user: "1000:1000"
     ports:
       - "127.0.0.1:3021:3021"
+    networks:
+      - lexcraft-net
+    env_file:
+      - path: /etc/komodo/lexcraft-rooms.env
+        required: false
     environment:
       PORT: "3021"
       HOST: "0.0.0.0"
       ALLOWED_ORIGINS: "https://lexcraft.openfarmgroup.com"
       DICTIONARY_DIR: "/app/dictionaries"
+      ACCOUNT_INTERNAL_URL: "http://lexcraft-account:3022"
     read_only: true
     tmpfs:
       - /tmp
@@ -36,3 +46,8 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+
+networks:
+  lexcraft-net:
+    external: true
+    name: lexcraft-net
