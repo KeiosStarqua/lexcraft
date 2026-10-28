@@ -8,7 +8,7 @@ AI opponents/variants are planned for later and are not part of the first versio
 
 ## Status
 
-Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. `/play` is a working local pass-and-play game (staged tiles on a Phaser board, rack, place/exchange/pass, scores, pass-the-device screen, game over). A board editor is in place (`/editor`: paint cells, resize 5–25, undo/redo, download/open Board JSON v1, copy a share link, play the board). The app has three game modes on one shared board and session schema, each a rule pack: **Lexcraft** (the locked demo rules), **Crossword** (solo puzzle solving with clues, check and reveal) and **Word Rack** (a rack-and-premium word game; internal id `scrabble-like`, rules Locked in `DESIGN.md`); Home and New Game pick the mode, and a contract test suite runs every pack (plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`). The demo scope is locked in `DESIGN.md`. No AI in the demo. Online multiplayer is out of scope except a **temporary demo rooms** path (create/join a room from two phones, for the Beer House pilot; locked in `DESIGN.md`, planned in `docs/plans/2026-10-27-demo-room-join.md`; the core, server and client (`/rooms`) are built and deployed; a live two-phone test ran on emulated phones, the real-phone run is still to do, see the plan's "R6 results"). Beer House Phase 1 is under way (`docs/plans/2026-10-28-beer-house-phase1.md`): optional Google sign-in (Better Auth), Friendly / Friendly Bet in rooms and a selfie avatar, all guest-safe and none of it a game rule. So far only its pure contracts exist (`src/core/account`: profile, room ticket, match record, reward sanitiser, avatar id, account API types) and its design is in `DESIGN.md`; no account service, screens or deploy yet.
+Demo app skeleton. The app shell, routes (Home, New Game setup, Play, Board Editor, Settings), a Phaser board with pan/zoom (placeholder 15×15 grid), a cell type registry with the locked catalog, the offline PWA shell, and a tested core rules engine (`src/core`: letter bag and racks, place/exchange/pass, scoring, end of game, board JSON v1) are in place. Offline en and vi dictionaries (`public/dictionaries`, loaded when a game starts) are in. `/play` is a working local pass-and-play game (staged tiles on a Phaser board, rack, place/exchange/pass, scores, pass-the-device screen, game over). A board editor is in place (`/editor`: paint cells, resize 5–25, undo/redo, download/open Board JSON v1, copy a share link, play the board). The app has three game modes on one shared board and session schema, each a rule pack: **Lexcraft** (the locked demo rules), **Crossword** (solo puzzle solving with clues, check and reveal) and **Word Rack** (a rack-and-premium word game; internal id `scrabble-like`, rules Locked in `DESIGN.md`); Home and New Game pick the mode, and a contract test suite runs every pack (plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`). The demo scope is locked in `DESIGN.md`. No AI in the demo. Online multiplayer is out of scope except a **temporary demo rooms** path (create/join a room from two phones, for the Beer House pilot; locked in `DESIGN.md`, planned in `docs/plans/2026-10-27-demo-room-join.md`; the core, server and client (`/rooms`) are built and deployed; a live two-phone test ran on emulated phones, the real-phone run is still to do, see the plan's "R6 results"). Beer House Phase 1 is under way (`docs/plans/2026-10-28-beer-house-phase1.md`): optional Google sign-in (Better Auth), Friendly / Friendly Bet in rooms and a selfie avatar, all guest-safe and none of it a game rule. So far the pure contracts (`src/core/account`: profile, room ticket, match record, reward sanitiser, avatar id, account API types) and the account service foundation (`account/`: Better Auth with Google when configured, SQLite, profile, room tickets, account deletion; run with `bun run account:dev`) exist, and its design is in `DESIGN.md`; no screens, no deploy yet.
 
 ## Stack
 
@@ -29,7 +29,9 @@ bun run dev        # dev server on http://localhost:3000
 bun run build      # production build into dist/client, plus the service worker
 bun run preview    # serve the production build locally (try the PWA / offline mode here)
 bun run typecheck  # tsc --noEmit
-bun test           # core rules engine tests (bun:test)
+bun test           # core rules engine, rooms server and account service tests (bun:test)
+bun run account:dev   # account service on 127.0.0.1:3022 (dev sessions, no Google needed)
+bun run account:build # bundle the account service into dist/account/main.js
 bun run dictionaries  # regenerate public/dictionaries (needs network; output is committed)
 ```
 
@@ -46,6 +48,8 @@ The service worker is only registered in production builds, so test offline beha
 - `src/shared` — shared UI, utilities, PWA helpers, dictionary loading (`dictionaries/`), the Phaser board and its React hook (`board/`)
 - `public/dictionaries` — committed en/vi word lists and `NOTICE.txt` (licenses)
 - `src/routes` — TanStack Router file routes (thin; they render feature pages)
+- `server/` — temporary demo rooms server (Bun)
+- `account/` — account service (Bun, Better Auth, SQLite)
 - `deploy/`, `deploy.sh`, `docs/deploy.md` — OpfaOS deploy (nginx image, Komodo stack, Caddy site)
 
 ## Opening the repo
