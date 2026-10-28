@@ -59,6 +59,7 @@ describe('resolvePlaySetup', () => {
     for (const mode of ['crossword', 'scrabble-like'] as const) {
       const resolved = resolvePlaySetup(parse({ mode }))
       expect(resolved.pack.id).toBe(mode)
+      if (resolved.pack.version > 0) continue // implemented by its unit (stubs are version 0)
       expect(() => assertPlayable(resolved)).toThrow(PackSetupError)
       expect(() => assertPlayable(resolved)).toThrow(/not implemented/)
     }
