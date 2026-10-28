@@ -15,6 +15,10 @@ const MARK_OK = 0x16a34a
 const MARK_WRONG = 0xdc2626
 const CURSOR_COLOR = 0x0284c7
 const DEFAULT_HIGHLIGHT_ALPHA = 0.35
+/** Draw order: cells and marks (0), tile layer, tile letters, then entry numbers on top. */
+const TILE_DEPTH = 10
+const TILE_TEXT_DEPTH = 11
+const CORNER_DEPTH = 12
 
 /** A finger or mouse press counts as a tap when it barely moves and is short. */
 const TAP_SLOP_PX = 10
@@ -53,7 +57,7 @@ export class BoardScene extends Phaser.Scene {
     this.boardGraphics = this.add.graphics()
     this.drawBoard()
 
-    this.tileGraphics = this.add.graphics()
+    this.tileGraphics = this.add.graphics().setDepth(TILE_DEPTH)
 
     this.controller = new BoardCameraController(this, this.view.width, this.view.height)
     this.controller.attach()
@@ -155,7 +159,8 @@ export class BoardScene extends Phaser.Scene {
           resolution: TEXT_RESOLUTION,
         })
         .setOrigin(0, 0)
-      this.children.sendToBack(text)
+        // Above the tile layer, so entry numbers stay readable once a cell is filled.
+        .setDepth(CORNER_DEPTH)
       this.cornerTexts.set(index, { label, fill, text })
     }
     // Keep the cell graphics under the marks.
@@ -199,7 +204,8 @@ export class BoardScene extends Phaser.Scene {
             color: style.text,
             resolution: TEXT_RESOLUTION,
           })
-          .setOrigin(0.5),
+          .setOrigin(0.5)
+          .setDepth(TILE_TEXT_DEPTH),
       )
       if (value !== undefined && value !== null) {
         this.tileTexts.push(
@@ -211,7 +217,8 @@ export class BoardScene extends Phaser.Scene {
               color: style.text,
               resolution: TEXT_RESOLUTION,
             })
-            .setOrigin(1, 1),
+            .setOrigin(1, 1)
+            .setDepth(TILE_TEXT_DEPTH),
         )
       }
     }
