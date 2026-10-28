@@ -42,7 +42,8 @@ const vi: PrivacyCopy = {
     {
       heading: 'Ảnh đại diện từ ảnh chụp',
       paragraphs: [
-        'Nếu bạn dùng tính năng này, ảnh chụp của bạn được gửi đến nhà cung cấp tạo ảnh để vẽ ra ảnh đại diện. Lexcraft không lưu ảnh chụp: nó chỉ nằm trong bộ nhớ trong lúc xử lý. Chúng tôi chỉ lưu ảnh đại diện đã tạo. Bạn xem lại và đồng ý trước khi gửi, và xoá ảnh đại diện bất cứ lúc nào.',
+        'Nếu bạn dùng tính năng này, ảnh chụp của bạn được gửi tới Google (Gemini API) để vẽ ra ảnh đại diện. Lexcraft không lưu ảnh chụp: nó chỉ nằm trong bộ nhớ trong lúc xử lý. Chúng tôi chỉ lưu ảnh đại diện đã tạo. Google có thể giữ một bản sao tối đa 55 ngày để phát hiện lạm dụng và không dùng nó để huấn luyện mô hình. Tính năng chỉ dành cho người từ 18 tuổi trở lên. Bạn xem lại và đồng ý trước khi gửi, và xoá ảnh đại diện bất cứ lúc nào.',
+        'Trước khi gửi, ảnh được cắt vuông, thu nhỏ và gỡ thông tin ẩn (như vị trí) ngay trên máy bạn. Khách (chưa đăng nhập) cũng tạo được ảnh đại diện: mã ảnh và khoá xoá được nhớ trên máy này. Có giới hạn số lần tạo mỗi ngày.',
       ],
     },
     {
@@ -89,7 +90,8 @@ const en: PrivacyCopy = {
     {
       heading: 'Avatar from a selfie',
       paragraphs: [
-        'If you use this feature, your photo is sent to the image provider to draw the avatar. Lexcraft does not keep the photo: it only lives in memory while it is processed. We store only the avatar that was made. You review and agree before anything is sent, and you can delete the avatar at any time.',
+        'If you use this feature, your photo is sent to Google (Gemini API) to draw the avatar. Lexcraft does not keep the photo: it only lives in memory while it is processed. We store only the avatar that was made. Google may keep a copy for up to 55 days to detect abuse and does not use it to train models. The feature is for people aged 18 or older. You review and agree before anything is sent, and you can delete the avatar at any time.',
+        'Before it is sent, the photo is cropped square, shrunk and stripped of hidden data (such as location) on your device. Guests (not signed in) can make an avatar too: its id and delete key are remembered on this device. There is a daily limit on tries.',
       ],
     },
     {
