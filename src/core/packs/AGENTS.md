@@ -2,15 +2,16 @@
 
 ## Purpose
 
-Rule packs: each game is a `RulePack` on the shared session schema (`../schema`). Lexcraft is pack #1 with its behavior frozen; Crossword and Scrabble-like are packs from units B and C. Plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`; rules live in `DESIGN.md` ("Modes and rule packs").
+Rule packs: each game is a `RulePack` on the shared session schema (`../schema`). Lexcraft is pack #1 with its behavior frozen; Crossword (unit B) and Scrabble-like (unit C, UI label Word Rack) are implemented packs. Plan: `docs/plans/2026-10-27-multi-mode-rule-packs.md`; rules live in `DESIGN.md` ("Modes and rule packs").
 
 ## Ownership
 
 - `types.ts` — `RulePack`, `PackCapabilities`, `DictionaryNeeds`, `MoveCheck` / `MoveOutcome`, `HasPackEnv`, `AnyRulePack`
-- `registry.ts` — `getRulePack`, `listRulePacks`, `toSessionSnapshot` / `fromSessionSnapshot`; pre-imports all three packs so units B and C never edit it
-- `shared/` — placement geometry for rack-and-board packs (`analyzeGeometry`, `findFormedWords`, `Placement`, `WordCell`, injectable `WordScorer`) and `createStubPack`
+- `registry.ts` — `getRulePack`, `listRulePacks`, `toSessionSnapshot` / `fromSessionSnapshot`; pre-imports all three packs
+- `shared/` — placement geometry for rack-and-board packs (`analyzeGeometry`, `findFormedWords`, `Placement`, `WordCell`, injectable `WordScorer`) and `createStubPack` (a placeholder pack for tests and for a future pack that is not built yet)
 - `lexcraft/` — the Lexcraft pack: `pack.ts` (`lexcraftPack`, `toGameState` / `fromGameState` / `sessionFromGame`), plus the engine moved from `core/game` (`state.ts`, `actions.ts`, `place.ts`, `score.ts`, `setup.ts`)
-- `crossword/`, `scrabble-like/` — stubs; each has its own `AGENTS.md`
+- `crossword/`, `scrabble-like/` — the Crossword and Scrabble-like packs; each has its own `AGENTS.md`
+- `move-guard.ts` — shape checks every pack runs on a move before reading it, so malformed input returns `{ ok: false }` instead of throwing (`checkMoveShape`)
 - `index.ts` — public surface, re-exported by `src/core/index.ts`
 
 ## Local Contracts
@@ -28,9 +29,9 @@ Rule packs: each game is a `RulePack` on the shared session schema (`../schema`)
 
 ## Verification
 
-- `bun test src/core` and `bun run typecheck`.
+- `bun test src/core` and `bun run typecheck`. `__tests__/pack-contract.test.ts` (in `src/core/__tests__`) runs the same contract checks on every registered pack (purity with deep-frozen input, malformed and illegal moves never throw, serialize round trip, seed determinism, `validateSetup`); a new pack must pass it with no harness exceptions. `__tests__/packs-regression.test.ts` covers v1 boards/links, v2 files per pack and session snapshots.
 
 ## Child DOX Index
 
-- `crossword/AGENTS.md` — Crossword pack (unit B; stub today)
+- `crossword/AGENTS.md` — Crossword pack (unit B): puzzle format, numbering, check / reveal
 - `scrabble-like/AGENTS.md` — Scrabble-like pack (unit C): tables, scoring, config, premium preset

@@ -32,7 +32,7 @@ Unit C (plan section 5.3 and 8). Files:
 
 ## Verification
 
-- `bun test src/core/packs/scrabble-like` and `bun run typecheck`; cross-pack contract tests arrive with unit E.
+- `bun test src/core/packs/scrabble-like` and `bun run typecheck`; `src/core/__tests__/pack-contract.test.ts` and `packs-regression.test.ts` run it with every other pack.
 
 ## Child DOX Index
 

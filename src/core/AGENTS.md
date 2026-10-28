@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lexcraft rules engine: plain TypeScript game model, now organised as a shared session schema plus pluggable rule packs (Lexcraft, and stubs for Crossword and Scrabble-like). Rules are defined in `DESIGN.md`; this code implements them exactly.
+Lexcraft rules engine: plain TypeScript game model, organised as a shared session schema plus pluggable rule packs (Lexcraft, Crossword, and Scrabble-like shown as Word Rack). Rules are defined in `DESIGN.md`; this code implements them exactly.
 
 ## Ownership
 
@@ -19,7 +19,7 @@ Lexcraft rules engine: plain TypeScript game model, now organised as a shared se
   - `view.ts` — `viewFor` (the only thing that leaves the server per seat), `toListing` / `listOpenRooms`
   - `protocol.ts` — wire protocol v1 (`parseClientMessage`, `serialize`, `errorMessage`); frozen once R1 merges, changes go through the conductor
   - `stub-engine.ts` — `createStubRoomEngine` (real core functions with the stub dictionary) for tests and offline UI; the real adapter is the server's `room-engine.ts` (R2)
-- `__tests__/` — bun tests and shared test helpers
+- `__tests__/` — bun tests and shared test helpers; `pack-contract.test.ts` (contract harness for every pack) and `packs-regression.test.ts` (v1/v2 boards, links, snapshots)
 - `index.ts` — the only public surface; features import from `@/core`
 
 ## Local Contracts

@@ -219,7 +219,13 @@ Owner: Unit D. Implemented. Everything is read from the pack registry (`listRule
 
 ### Final checklist
 
-Owner: Unit E (not started).
+Owner: Unit E. Done (LEXC-20, 2026-10-28; results in the plan's closeout).
+
+- Contract harness runs against every registered pack; cross-pack regression covers v1 boards and links, v2 files and session snapshots.
+- Live walkthrough passed for Lexcraft, Crossword, Word Rack and the mode picker at 390x844 and 1280x800, including the offline PWA.
+- Lexcraft rules are unchanged (golden test and the scrabble-like "Lexcraft unchanged" test).
+- The UI never says "Scrabble"; the label is Word Rack.
+- **Answers for Keios (all still Proposed, none Locked):** Q1 solo crossword, Q2 reveal included, Q3 label Word Rack, Q4 tile tables and values, Q5 full-rack bonus 50, Q6 exchange needs 7 tiles in the bag, Q7 end by passes (an exchange resets the count; only a full round of passes ends the game), Q8 standard end adjustment, Q9 no crossword authoring in the editor.
 
 ## Temporary demo rooms
 

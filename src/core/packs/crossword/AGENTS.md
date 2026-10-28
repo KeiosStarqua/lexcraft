@@ -6,7 +6,7 @@ The Crossword rule pack: solve a puzzle on the shared board. Solo, no turns, no 
 
 ## Ownership
 
-Unit B (plan sections 5.2 and 8). Unit A created the stub and this doc.
+Unit B (plan sections 5.2 and 8).
 
 - `puzzle.ts` — Crossword puzzle v1 (`CrosswordPuzzle`), `parseCrosswordPuzzle` / `crosswordPuzzleProblems` (all validation), derived numbering (`deriveCrosswordGrid`: slots, numbers, `acrossAt` / `downAt`), alphabets (`crosswordAlphabet`: en, vi), `crosswordPuzzleBoard`, `crosswordBoardProblems`
 - `samples.ts` — built-in puzzles (`CROSSWORD_SAMPLES`, `getCrosswordSample`): the `boardPresets` and the `puzzle=<id>` values
@@ -30,7 +30,7 @@ Unit B (plan sections 5.2 and 8). Unit A created the stub and this doc.
 
 ## Verification
 
-- `bun test src/core/packs/crossword` and `bun run typecheck`; the cross-pack contract tests arrive with unit E.
+- `bun test src/core/packs/crossword` and `bun run typecheck`; `src/core/__tests__/pack-contract.test.ts` and `packs-regression.test.ts` run it with every other pack.
 
 ## Child DOX Index
 

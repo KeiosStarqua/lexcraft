@@ -88,7 +88,7 @@ Lexcraft is a customizable crossword board game. It is **not** Scrabble. See `RE
 - Do not add dependencies unless the task needs them.
 - Do not add a git remote, push, or commit unless the user asks.
 - AI opponents/variants are planned later; do not build them in the demo.
-- Multi-mode rule packs (Lexcraft, Crossword, Scrabble-like on one shared schema) follow `docs/plans/2026-10-27-multi-mode-rule-packs.md` and the "Modes and rule packs" section of `DESIGN.md`. Unit A (schema, `RulePack`, pack-driven `/play`) is in; Crossword and Scrabble-like are registered stubs. Build the rest only through the plan's units (B, C, D, E) and respect its file ownership.
+- Multi-mode rule packs (Lexcraft, Crossword, Scrabble-like on one shared schema) follow `docs/plans/2026-10-27-multi-mode-rule-packs.md` and the "Modes and rule packs" section of `DESIGN.md`. Units A–E are done (schema, `RulePack`, pack-driven `/play`, Crossword, Word Rack, mode picker, contract tests, release; see the plan's closeout). New work on modes needs a new plan or Keios's say-so.
 - Online rooms are a **temporary demo path** for the Beer House pilot (Keios, 2026-10-27; see `DESIGN.md` "Temporary demo rooms" and `docs/plans/2026-10-27-demo-room-join.md`). It uses the unchanged Lexcraft rules and stays removable. Build it only through the plan's work units (R0–R6); other online multiplayer, accounts, AI and variants are still later.
 
 ### Deploy
@@ -165,6 +165,7 @@ Use [Phosphor Icons](https://github.com/phosphor-icons/homepage#phosphor-icons) 
 Root-level docs and files owned by this file:
 
 - `README.md` — project overview, run/build instructions
+- `.gitignore` — also ignores `docs/research/` (work-in-progress research notes, not shipped docs)
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
 - `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`; `scripts/table-qr.ts` makes the git-ignored `qr/*.svg` table QR codes with the one devDependency `qrcode-generator`, see `docs/venue-qr.md`)
 - `docs/plans/` — dated implementation plans (`2026-10-27-multi-mode-rule-packs.md`, `2026-10-27-demo-room-join.md`); plans only, no code; a plan's decisions live in `DESIGN.md` once locked
@@ -181,6 +182,6 @@ Child docs:
 - `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS
 - `server/AGENTS.md` — temporary demo rooms server (Bun HTTP + WebSocket, plan R2): config, rooms service, rules adapter `room-engine.ts`, tests. Removable with the rooms feature
 - `src/features/rooms/AGENTS.md` — temporary demo rooms client (plan R3): Rooms, Lobby, online Play, connection hook, viewer adapter, fake transport. Removable with the rooms feature
-- `src/core/packs/AGENTS.md` — rule packs: `RulePack` types, registry, shared placement geometry, the Lexcraft pack (via `src/core/AGENTS.md`); its children own the Crossword and Scrabble-like stubs
-- `src/features/play/AGENTS.md` — pack-driven play shell, `PackUi`, `shared-ui`, the Lexcraft screens (via `src/AGENTS.md`); its children own the Crossword and Scrabble-like UI stubs
+- `src/core/packs/AGENTS.md` — rule packs: `RulePack` types, registry, shared placement geometry, the Lexcraft pack (via `src/core/AGENTS.md`); its children own the Crossword and Scrabble-like packs
+- `src/features/play/AGENTS.md` — pack-driven play shell, `PackUi`, `shared-ui`, the Lexcraft screens (via `src/AGENTS.md`); its children own the Crossword and Word Rack UI
 - `src/core/rooms/` — temporary demo rooms core (plan R1); covered by `src/core/AGENTS.md`, no own doc. Removable with the rooms feature

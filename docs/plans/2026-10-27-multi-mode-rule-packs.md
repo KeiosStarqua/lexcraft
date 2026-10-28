@@ -1,6 +1,6 @@
 # Multi-mode plan: one shared schema, pluggable rule packs
 
-Status: plan only. No product code is written by this document.
+Status: **done** (units A–E on `main`, closeout below). Questions Q1–Q9 stay Proposed in `DESIGN.md` for Keios.
 Date: 2026-10-27. Owner: Keios. Baseline: `main` at `909ae78`.
 
 ## 1. Decision and goals
@@ -495,3 +495,39 @@ Mode picker:
 ## 11. DOX note
 
 This file lives under `docs/plans/`. Unit A adds `docs/plans/` to the root `AGENTS.md` Child DOX Index when it starts (this commit intentionally changes only this file), and E marks the plan done or deletes stale parts at closeout.
+
+## 12. Closeout (unit E, LEXC-20, 2026-10-28)
+
+Done:
+
+- Contract harness `src/core/__tests__/pack-contract.test.ts` (40 tests, all three packs): capabilities, `validateSetup`, purity with deep-frozen input, illegal and malformed moves never throw or change state, moves after the end are refused, serialize round trip (fresh, mid-game, finished), restored sessions play on identically, bad saved data is rejected, seed determinism. Building it found that a malformed move (`null`, a missing field) could throw; `core/packs/move-guard.ts` now makes every pack return `{ ok: false }`.
+- Cross-pack regression `src/core/__tests__/packs-regression.test.ts` (16 tests): v1 board file / v1 link stay Lexcraft and byte-identical, v2 files and links round-trip per pack, snapshots restore per pack and wrong-pack snapshots are rejected.
+- Entry numbers are drawn above the tiles (`shared/board/phaser/board-scene.ts` depth layers), so filled Crossword grids keep their numbers.
+- Docs: stale stub wording removed; `src/AGENTS.md` indexes `features/game-setup`; `README.md`, `DESIGN.md` final checklist.
+
+Not built (out of scope, as planned): resume-saved-game UI, crossword authoring and link sharing, co-op crossword.
+
+### 12.1 Live walkthrough (8.1)
+
+Chromium (playwright-core) against `bun run dev` for deep links; offline check against `bun run build` + `bun run preview`. Viewports 390x844 and 1280x800. Console errors: none on load, play or finish in any mode (the only errors are the expected ones from deliberately bad URLs).
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| All modes: no overflow at 390 px | pass | `scrollWidth - innerWidth = 0` in every mode and on the end screens |
+| All modes: reload `/play?...` restores setup | pass | Lexcraft, Crossword, Word Rack |
+| All modes: bad param | pass | `/play?mode=chess`, `?mode=crossword&puzzle=nope`, `?board=zzz` show "Cannot start the game" with a reason, never a blank page |
+| All modes: pan/zoom | pass (buttons) | Zoom in/out/fit buttons present and 44 px; drag/pinch/wheel/keyboard are the unchanged camera controller (not re-driven by script) |
+| PWA | pass | manifest (standalone, 3 icons), service worker controls the page after reload; offline, Home -> New game -> Start works for Lexcraft, Crossword and Word Rack (word lists and samples from the SW cache) |
+| Lexcraft | pass | `/play?...&width=15&height=15`: a word over the start cell scored (5 and 6 points in two runs), hand-off screen "Pass the device to Bo", exchange, pass (two-tap confirm), game over when all pass. Editor board (3x word cell painted) -> New game -> `/play?...&board=` runs. v1 link opens in the editor as 5x5; `/play?board=<v1 without start>` says "no start cell" |
+| Crossword | pass | `/play?mode=crossword&puzzle=mini-en-1`: black cells, numbers 1-5 in the right cells, clue bar "1 Across · 5 letters"; tap selects entry, second tap toggles to Down, next clue moves; physical keys and on-screen keyboard; Backspace clears; letters outside the alphabet are rejected with a message; Check word / Check puzzle each add one check and mark wrong cells (slash, not colour alone); Reveal letter locks the cell and counts; completing the grid shows "Solved!" with "Checks used: 2. Letters revealed: 1." Numbers stay visible on filled cells (screenshot) |
+| Word Rack | pass | 2 players, Premium 15x15: first play RALPHS chip +16 = committed 16 = hand calculation (R1 A1 L1x2 P3 H4x2 S1 on plain/letter-2/start/letter-2); blank picker opens when a blank is placed, AWRONG with blank-for-A chip +11 = committed 11 (blank 0); hand-off screen hides racks; exchange allowed with a bag of 80; all pass -> end screen lists "N left on rack, -N" per player and the winner |
+| Mode picker | pass | Home lists three modes; Home -> mode -> Start runs each; back from `/play` returns to `/new-game?mode=<id>`; Crossword setup has no player count or language picker and lists the samples; Word Rack shows languages and the Premium preset; `/play` without `mode` is Lexcraft |
+
+Not exercised live (covered by unit tests in `packs/scrabble-like/__tests__`): the 7-tile bonus toast, exchange blocked with a bag under 7, play-out to an empty bag and rack-out adjustment. A mismatched-solution puzzle file is covered by `crossword/__tests__/puzzle.test.ts` and `packs-regression.test.ts`; there is no UI to open a puzzle file yet.
+
+Observations for Keios: (1) New Game from Home for Lexcraft leaves `&mode=lexcraft` in the `/play` URL (harmless, the router fills the default); (2) a real two-phone run of the rooms path is still the open R6 item.
+
+### 12.2 Open questions left Proposed
+
+Q1 Crossword solo only, Q2 reveal included, Q9 no authoring, Q3 label "Word Rack", Q4 tile tables and values, Q5 full-rack bonus 50, Q6 exchange needs 7 tiles in the bag, Q7 scoreless end (everyone passes once in a row; an exchange resets the count, as shipped), Q8 standard end adjustment. None is Locked; `DESIGN.md` records each as Proposed.
+
