@@ -2,10 +2,12 @@ import { ArrowLeft, ArrowsClockwise } from '@phosphor-icons/react'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
 import { sanitizeNickname, type RoomClosedReason, type RoomView } from '@/core'
+import { useLang } from '@/features/account/lang'
 import { useSession } from '@/shared/auth'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { fetchRoomTicket, type TicketResult } from './api'
+import { ResultReminder } from './challenge'
 import { isRoomCode } from './labels'
 import { Lobby } from './lobby'
 import { NicknameField } from './nickname-field'
@@ -188,8 +190,11 @@ function RoomSession({
       <Lobby
         view={view}
         reconnecting={phase === 'reconnecting'}
-        error={snapshot.error?.message ?? null}
+        error={snapshot.error}
         onStart={() => client.startGame()}
+        onChallenge={(challenge) => client.proposeChallenge(challenge)}
+        onAgree={() => client.agree()}
+        storage={storage}
         onLeave={leave}
       />
     )
@@ -221,12 +226,14 @@ const CLOSED_TEXT: Record<RoomClosedReason, string> = {
 }
 
 function RoomClosedMessage({ reason, view }: { reason: RoomClosedReason | null; view: RoomView }) {
+  const [lang] = useLang()
   return (
     <RoomMessage
       title="This room is closed"
       text={reason ? CLOSED_TEXT[reason] : 'This room is no longer open.'}
       venue={view.venue}
       table={view.table ?? undefined}
+      extra={<ResultReminder view={view} lang={lang} />}
     />
   )
 }
@@ -235,12 +242,15 @@ function RoomMessage({
   title,
   text,
   action,
+  extra,
   venue,
   table,
 }: {
   title: string
   text: string
   action?: React.ReactNode
+  /** Shown under the text (the Friendly Bet "no winner" line of an ended game). */
+  extra?: React.ReactNode
   venue?: string
   table?: string | undefined
 }) {
@@ -251,6 +261,7 @@ function RoomMessage({
         <CardDescription role="alert" className="text-base text-foreground">
           {text}
         </CardDescription>
+        {extra}
         {action}
         <Button asChild variant="secondary">
           <Link to="/rooms" search={{ venue, table }}>

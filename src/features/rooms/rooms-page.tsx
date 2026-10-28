@@ -10,9 +10,11 @@ import {
   MIN_ROOM_PLAYERS,
   ROOM_CODE_LENGTH,
   sanitizeNickname,
+  type ChallengeInput,
   type RoomListing,
 } from '@/core'
 import { AccountChip } from '@/features/account'
+import { useLang } from '@/features/account/lang'
 import { useSession } from '@/shared/auth'
 import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
@@ -21,6 +23,15 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { PageShell } from '@/shared/ui/page-shell'
 import { createRoomRequest, openRoomsQueryOptions } from './api'
+import {
+  afterSeatsChanged,
+  ChallengeFields,
+  checkForm,
+  DEFAULT_FORM,
+  useAgeAffirmation,
+  type ChallengeForm,
+  type FormProblem,
+} from './challenge'
 import { isRoomCode, languageLabel, normalizeRoomCode, sortRoomsForTable, venueChipText } from './labels'
 import { NicknameField } from './nickname-field'
 import { nicknameFieldValue } from './nickname-prefill'
@@ -54,6 +65,11 @@ export function RoomsPage() {
   const [nicknameError, setNicknameError] = useState<string | null>(null)
   const [languages, setLanguages] = useState<readonly string[]>(DEFAULT_ROOM_LANGUAGES)
   const [seats, setSeats] = useState(DEFAULT_ROOM_PLAYERS)
+  const [lang] = useLang()
+  const age = useAgeAffirmation(storage)
+  const [form, setForm] = useState<ChallengeForm>(DEFAULT_FORM)
+  const [ageChecked, setAgeChecked] = useState(false)
+  const [formProblem, setFormProblem] = useState<FormProblem | null>(null)
   const [codeInput, setCodeInput] = useState('')
   const [codeError, setCodeError] = useState<string | null>(null)
   const [last] = useState(() => storage.last.get())
@@ -77,14 +93,29 @@ export function RoomsPage() {
   }
 
   const create = useMutation({
-    mutationFn: () =>
+    mutationFn: (challenge: ChallengeInput) =>
       createRoomRequest({
         venue,
         table,
         config: { maxPlayers: seats, languages },
+        challenge,
       }),
-    onSuccess: ({ code }) => enter(code),
+    onSuccess: ({ code }, challenge) => {
+      if (challenge.mode === 'friendly-bet' && !age.affirmed) age.remember()
+      enter(code)
+    },
   })
+
+  /** Plain Friendly goes straight through; a Friendly Bet is checked first (text, two seats, 18+). */
+  const submitCreate = (): void => {
+    const checked = checkForm(form, { seats, ageAffirmed: age.affirmed || ageChecked, lang })
+    if (!checked.ok) {
+      setFormProblem(checked.problem)
+      return
+    }
+    setFormProblem(null)
+    create.mutate(checked.challenge)
+  }
 
   const submitCode = (event: FormEvent): void => {
     event.preventDefault()
@@ -217,19 +248,40 @@ export function RoomsPage() {
                 role="radio"
                 aria-checked={seats === count}
                 variant={seats === count ? 'default' : 'outline'}
-                onClick={() => setSeats(count)}
+                onClick={() => {
+                  setSeats(count)
+                  setForm((current) => afterSeatsChanged(current, count))
+                  setFormProblem(null)
+                }}
               >
                 {count}
               </Button>
             ))}
           </div>
         </div>
+        <ChallengeFields
+          idPrefix="create-challenge"
+          lang={lang}
+          form={form}
+          onChange={(next) => {
+            setForm(next)
+            setFormProblem(null)
+          }}
+          seats={seats}
+          ageAffirmed={age.affirmed}
+          ageChecked={ageChecked}
+          onAgeChange={(checked) => {
+            setAgeChecked(checked)
+            setFormProblem(null)
+          }}
+          problem={formProblem}
+        />
         {create.isError ? (
           <p role="alert" className="text-sm text-destructive">
             {create.error.message}
           </p>
         ) : null}
-        <Button size="lg" disabled={createDisabled} onClick={() => create.mutate()}>
+        <Button size="lg" disabled={createDisabled} onClick={submitCreate}>
           <Plus aria-hidden weight="bold" size={20} />
           {create.isPending ? 'Creating…' : 'Create room'}
         </Button>

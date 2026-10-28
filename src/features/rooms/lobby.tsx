@@ -1,32 +1,44 @@
 import { Copy, ShareNetwork, SignOut, Play } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { MIN_ROOM_PLAYERS, type RoomView } from '@/core'
+import { MIN_ROOM_PLAYERS, type ChallengeInput, type RoomView } from '@/core'
+import { useLang } from '@/features/account/lang'
 import { cn } from '@/shared/lib/cn'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { challengeErrorText, ChallengeLobbyPanel, startBlockReason } from './challenge'
 import { inviteUrl, languageLabel, venueChipText } from './labels'
+import type { ClientIssue } from './room-client'
+import { getRoomsStorage, type RoomsStorage } from './storage'
 
 interface LobbyProps {
   view: RoomView
   reconnecting: boolean
   /** Last problem from the server, in plain language. */
-  error: string | null
+  error: ClientIssue | null
   onStart: () => void
+  /** Host: replaces the Friendly / Friendly Bet proposal. */
+  onChallenge: (challenge: ChallengeInput) => boolean
+  /** Joiner: accepts the Friendly Bet proposal. */
+  onAgree: () => boolean
+  storage?: RoomsStorage
   /** Guest: free the seat. Host: close the room. */
   onLeave: () => void
 }
 
 /** S2: the code, the invite link, who is seated, and Start for the host. */
-export function Lobby({ view, reconnecting, error, onStart, onLeave }: LobbyProps) {
+export function Lobby({ view, reconnecting, error, onStart, onChallenge, onAgree, onLeave, storage = getRoomsStorage() }: LobbyProps) {
+  const [lang] = useLang()
   const isHost = view.mySeat === view.host
   const host = view.players.find((player) => player.seat === view.host)
   const url = inviteUrl(window.location.origin, view.code)
   const [copied, setCopied] = useState(false)
   const seated = view.players.length
-  const canStart = seated >= MIN_ROOM_PLAYERS && !reconnecting
+  // Friendly Bet: Start waits until every seat agreed (the server enforces it too).
+  const agreementBlock = startBlockReason(view, lang)
+  const canStart = seated >= MIN_ROOM_PLAYERS && !reconnecting && agreementBlock === null
   const place = venueChipText(view.venue, view.table ?? undefined)
   const canShare = typeof navigator.share === 'function'
 
@@ -134,6 +146,8 @@ export function Lobby({ view, reconnecting, error, onStart, onLeave }: LobbyProp
         </ul>
       </Card>
 
+      <ChallengeLobbyPanel view={view} lang={lang} storage={storage} onPropose={onChallenge} onAgree={onAgree} />
+
       {reconnecting ? (
         <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
           Reconnecting…
@@ -141,7 +155,7 @@ export function Lobby({ view, reconnecting, error, onStart, onLeave }: LobbyProp
       ) : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {challengeErrorText(error.code, lang) ?? error.message}
         </p>
       ) : null}
 
@@ -155,6 +169,10 @@ export function Lobby({ view, reconnecting, error, onStart, onLeave }: LobbyProp
             {seated < MIN_ROOM_PLAYERS ? (
               <p className="text-center text-sm text-muted-foreground">
                 Start unlocks when a second player joins.
+              </p>
+            ) : agreementBlock !== null ? (
+              <p role="status" lang={lang} className="text-center text-sm text-muted-foreground">
+                {agreementBlock}
               </p>
             ) : null}
           </>

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { END_GAME_AFTER_MS, type RoomView } from '@/core'
+import { useLang } from '@/features/account/lang'
 import { StatusLine, ScoreBar } from '@/features/play/hud'
 import { RackPanel } from '@/features/play/rack-panel'
 import { currentRack, shuffledOrder, type PlayAction } from '@/features/play/session'
 import { GameOverPanel } from '@/features/play/turn-screens'
 import { toBoardView, useBoardGame, ZoomControls, type BoardTiles } from '@/shared/board'
 import { Button } from '@/shared/ui/button'
+import { ResultReminder } from './challenge'
 import { toCommit } from './commit'
 import type { ClientSnapshot, RoomClient } from './room-client'
 import {
@@ -43,6 +45,7 @@ export function OnlineGame({ view, snapshot, client }: OnlineGameProps) {
   if (state.view !== view) dispatch({ type: 'view', view })
 
   const { session } = state
+  const [lang] = useLang()
   const tableGame = useMemo(() => toTableGame(view), [view])
   const myTurn = isMyTurn(view)
   const finished = view.status === 'finished'
@@ -131,10 +134,13 @@ export function OnlineGame({ view, snapshot, client }: OnlineGameProps) {
       {view.status === 'playing' ? <AbandonedGame view={view} client={client} /> : null}
 
       {finished && tableGame ? (
-        <GameOverPanel
-          game={tableGame}
-          exit={{ label: 'Back to rooms', venue: view.venue, table: view.table ?? undefined }}
-        />
+        <>
+          <ResultReminder view={view} lang={lang} className="bg-background/95 px-3 pt-3" />
+          <GameOverPanel
+            game={tableGame}
+            exit={{ label: 'Back to rooms', venue: view.venue, table: view.table ?? undefined }}
+          />
+        </>
       ) : (
         <RackPanel
           session={session}
