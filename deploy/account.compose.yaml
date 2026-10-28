@@ -37,7 +37,9 @@ services:
       DATA_DIR: "/data"
       BETTER_AUTH_URL: "https://lexcraft.openfarmgroup.com"
       ALLOWED_ORIGINS: "https://lexcraft.openfarmgroup.com"
-      AVATAR_PROVIDER: "gemini"
+      # Stock avatars only until the provider gates of docs/research/2026-10-28-avatar-provider.md pass;
+      # then set "gemini" here (the compose value wins over the env file) and put GEMINI_API_KEY in the env file.
+      AVATAR_PROVIDER: "off"
       AVATAR_DAILY_CAP: "150"
     volumes:
       - lexcraft-account-data:/data

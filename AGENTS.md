@@ -168,7 +168,7 @@ Root-level docs and files owned by this file:
 - `README.md` — project overview, run/build instructions
 - `.gitignore` — dated research briefs `docs/research/YYYY-MM-DD-*.md` are committed; other files in `docs/research/` stay ignored scratch; `.data/` (local account service SQLite and snapshots) is ignored
 - `DESIGN.md` — demo design: locked decisions vs open implementation details
-- `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`; `scripts/table-qr.ts` makes the git-ignored `qr/*.svg` table QR codes with the one devDependency `qrcode-generator`, see `docs/venue-qr.md`)
+- `package.json`, `bun.lock`, `tsconfig.json`, `vite.config.ts`, `components.json`, `scripts/`, `public/` — tooling and static assets; `public/dictionaries/` holds the committed en/vi word lists plus `NOTICE.txt`, regenerated only by `bun run dictionaries` (`scripts/fetch-dictionaries.ts`, `scripts/lib/vi-syllables.ts`); keep `NOTICE.txt` and `DESIGN.md` in step with any source or license change (`scripts/komodo-deploy.sh`, `ensure-dns.sh`, `install-caddy-site.sh` are deploy steps called by `deploy.sh`; `account-secrets.sh` (+ its test) and `account-backup.sh` are the operator's host-env and snapshot tools for the account stack, see `docs/deploy.md`; `scripts/table-qr.ts` makes the git-ignored `qr/*.svg` table QR codes with the one devDependency `qrcode-generator`, see `docs/venue-qr.md`)
 - `docs/plans/` — dated implementation plans (`2026-10-27-multi-mode-rule-packs.md`, `2026-10-27-demo-room-join.md`, `2026-10-28-beer-house-phase1.md`); plans only, no code; a plan's decisions live in `DESIGN.md` once locked. The Beer House Phase 1 plan (accounts via Better Auth, Friendly Bet, selfie avatar; units A0–Z) has Keios's implement-all approval with plan defaults ("approved defaults" in `DESIGN.md`, not Locked): build it only through its work units
 - `deploy.sh`, `.dockerignore` — deploy entry point (wraps `opfa-deploy`; canonical call `./deploy.sh -y`) and image build context filter
 - `docs/deploy.md` — deploy shape and runbook for OpfaOS (`lexcraft.openfarmgroup.com`)
@@ -180,7 +180,7 @@ Child docs:
 
 - `src/AGENTS.md` — app source: layers, feature layout, Phaser boundary
 - `src/core/AGENTS.md` — plain TypeScript rules engine (via `src/AGENTS.md`)
-- `deploy/AGENTS.md` — nginx image, Komodo compose, Caddy site for OpfaOS
+- `deploy/AGENTS.md` — nginx, rooms and account images, Komodo composes, Caddy site for OpfaOS
 - `server/AGENTS.md` — temporary demo rooms server (Bun HTTP + WebSocket, plan R2): config, rooms service, rules adapter `room-engine.ts`, tests. Removable with the rooms feature
 - `src/features/rooms/AGENTS.md` — temporary demo rooms client (plan R3): Rooms, Lobby, online Play, connection hook, viewer adapter, fake transport. Removable with the rooms feature
 - `src/core/packs/AGENTS.md` — rule packs: `RulePack` types, registry, shared placement geometry, the Lexcraft pack (via `src/core/AGENTS.md`); its children own the Crossword and Scrabble-like packs
