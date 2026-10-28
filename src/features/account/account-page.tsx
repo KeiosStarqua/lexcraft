@@ -10,7 +10,7 @@ import { PageShell } from '@/shared/ui/page-shell'
 import { copyFor } from './copy'
 import { DeleteAccount } from './delete-account'
 import { DevSignIn } from './dev-sign-in'
-import { MatchHistory } from './history'
+import { MatchHistory, MatchHistoryGuest } from './history'
 import { LangToggle } from './lang-toggle'
 import { useLang } from './lang'
 import { GUEST_NICKNAME_KEY, NICKNAME_OFFER_DONE_KEY, nicknameToOffer } from './nickname'
@@ -118,6 +118,7 @@ export function AccountPage() {
                 {signInError ? copy.signInFailed : ''}
               </p>
             </Card>
+            {config?.google ? <MatchHistoryGuest lang={lang} /> : null}
             <Card>
               <CardTitle>{avatarCopyFor(lang).entryTitle}</CardTitle>
               <AvatarEntry lang={lang} hasAvatar={guestAvatar !== null} />
@@ -144,7 +145,7 @@ export function AccountPage() {
               {session.profile.avatarId === null ? <CardDescription>{copy.avatarNone}</CardDescription> : null}
               <AvatarEntry lang={lang} hasAvatar={session.profile.avatarId !== null} />
             </Card>
-            <MatchHistory />
+            <MatchHistory lang={lang} userId={session.profile.userId} />
             <Card>
               <Button type="button" variant="secondary" className="self-start" onClick={() => void signOut()}>
                 <SignOut aria-hidden size={20} />
