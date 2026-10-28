@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite'
 import type { TicketSigner } from '@/core'
 import type { AuthFacade, SessionUser } from '../auth'
+import type { AvatarService } from '../avatar'
 import type { ServiceConfig } from '../config'
 import type { Logger } from '../logger'
 import type { ProfileStore } from '../profile-store'
@@ -16,7 +17,8 @@ export interface RouteContext {
   readonly signer: TicketSigner | null
   readonly now: () => number
   readonly logger: Logger
-  /** `true` once the avatar unit (V1) can generate; the stub reports `false`. */
+  readonly avatars: AvatarService
+  /** `true` when a provider is configured; stock avatars never depend on it. */
   readonly avatarGeneration: () => boolean
 }
 

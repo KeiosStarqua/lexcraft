@@ -1,6 +1,8 @@
 import type { Database } from 'bun:sqlite'
 import { join } from 'node:path'
 import { ACCOUNT_INTERNAL_PREFIX, type TicketSigner } from '@/core'
+import { createAvatarService, type AvatarService } from './avatar'
+import { selectStylizer, type AvatarOverrides } from './avatar/provider'
 import { CLIENT_IP_HEADER, createAuth, type AuthFacade } from './auth'
 import { assertDevSafe, type ServiceConfig } from './config'
 import { createHmacSigner, safeEqual } from './crypto'
@@ -39,8 +41,8 @@ export interface AccountDeps {
   readonly migrations?: readonly Migration[]
   /** Snapshot period; defaults to one day. */
   readonly snapshotIntervalMs?: number
-  /** Wired by the avatar unit (V1); defaults to `() => false`. */
-  readonly avatarGeneration?: () => boolean
+  /** Avatar service overrides (tests): stylizer, fetch, timeouts. See `avatar/provider.ts`. */
+  readonly avatar?: AvatarOverrides
 }
 
 export interface RunningAccountServer {
@@ -49,6 +51,7 @@ export interface RunningAccountServer {
   readonly db: Database
   readonly auth: AuthFacade
   readonly profiles: ProfileStore
+  readonly avatars: AvatarService
   readonly snapshots: Snapshotter
   stop(): Promise<void>
 }
@@ -82,11 +85,25 @@ export async function startAccountServer(config: ServiceConfig, deps: AccountDep
   const profiles = createProfileStore(db, now)
   const erase = createEraseRegistry([...ERASERS, ...(deps.erasers ?? [])], { db, now }, logger)
   let auth: AuthFacade
+  let avatars: AvatarService
   try {
     // Better Auth's tables first (inside createAuth); our own migrations reference its `user` table.
     auth = await createAuth({ db, config, logger, profiles, erase, random: deps.random ?? randomText })
     const applied = runMigrations(db, [...MIGRATIONS, ...(deps.migrations ?? [])])
     if (applied.length > 0) logger('db.migrated', { applied: applied.length })
+    const avatarOverrides = deps.avatar ?? {}
+    avatars = await createAvatarService({
+      db,
+      now,
+      logger,
+      secret: config.betterAuthSecret,
+      dailyCap: config.avatarDailyCap,
+      stylizer: selectStylizer(config, avatarOverrides, logger),
+      timeoutMs: avatarOverrides.timeoutMs,
+      sweepIntervalMs: avatarOverrides.sweepIntervalMs,
+      stuckAfterMs: avatarOverrides.stuckAfterMs,
+      randomBytes: avatarOverrides.randomBytes,
+    })
   } catch (error) {
     if (ownsDb) db.close()
     throw error
@@ -102,7 +119,8 @@ export async function startAccountServer(config: ServiceConfig, deps: AccountDep
     signer,
     now,
     logger,
-    avatarGeneration: deps.avatarGeneration ?? (() => false),
+    avatars,
+    avatarGeneration: () => avatars.enabled,
   }
   const match = createRouter(buildRoutes(config))
   const origins = createOriginPolicy(config.allowedOrigins, config.dev)
@@ -142,7 +160,7 @@ export async function startAccountServer(config: ServiceConfig, deps: AccountDep
         const found = match(req.method, url.pathname)
         if (found.kind === 'none') return notFound()
         if (found.kind === 'method') return methodNotAllowed(found.allow)
-        return await found.route.handle({ req, url, ctx, params: found.params })
+        return await found.route.handle({ req: withClientIp(req, srv.requestIP(req)?.address), url, ctx, params: found.params })
       } catch (error) {
         logger('http.error', { path: url.pathname.startsWith('/api/auth') ? '/api/auth' : '/api/account', reason: error instanceof Error ? error.name : 'error' })
         return errorResponse('internal', 'Something went wrong', 500)
@@ -157,9 +175,11 @@ export async function startAccountServer(config: ServiceConfig, deps: AccountDep
     db,
     auth,
     profiles,
+    avatars,
     snapshots,
     async stop() {
       clearInterval(snapshotTimer)
+      avatars.stop()
       await server.stop(true)
       if (ownsDb) db.close()
     },
