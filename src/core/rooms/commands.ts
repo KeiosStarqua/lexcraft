@@ -1,3 +1,4 @@
+import type { AvatarId } from '../account/avatar'
 import { decodePlayableBoardShare } from '../board'
 import { isDemoLanguage } from '../dictionary'
 import type { Random } from '../tiles'
@@ -151,6 +152,13 @@ export interface JoinInput {
   readonly nickname: string
   /** Present on a rejoin. */
   readonly token?: string
+  /**
+   * Identity for a new seat, already resolved by the caller. A ticket is
+   * verified by the server (crypto lives there, never in core) and only its
+   * result arrives here; a guest passes at most an avatar id. Ignored on a rejoin.
+   */
+  readonly userId?: string | null
+  readonly avatar?: AvatarId | null
 }
 
 export type JoinResult = RoomResult<{
@@ -203,6 +211,8 @@ export function joinRoom(
     seat,
     nickname,
     token,
+    userId: input.userId ?? null,
+    avatar: input.avatar ?? null,
     connected: true,
     disconnectedAt: null,
     joinedAt: ctx.now,

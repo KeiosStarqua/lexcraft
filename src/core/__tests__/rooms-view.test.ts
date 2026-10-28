@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  createAvatarId,
   createDefaultBoard,
   createRoom,
   encodeBoardShare,
@@ -35,7 +36,11 @@ function withHiddenData(room: Room, keep: number): Room {
   const hiddenRack = ['Q', 'Z', 'X', 'J', 'K', 'W', 'Y']
   return {
     ...room,
-    players: room.players.map((player) => ({ ...player, token: `TOKEN${player.seat}secret` })),
+    players: room.players.map((player) => ({
+      ...player,
+      token: `TOKEN${player.seat}secret`,
+      userId: `USERID${player.seat}secret`,
+    })),
     game: {
       ...game,
       bag: Array.from({ length: game.bag.length }, (_, i) => 'QZXJKWY'[i % 7] as string),
@@ -60,8 +65,13 @@ describe('viewFor: privacy', () => {
     for (const seat of [0, 1]) {
       const view = viewFor(room, seat)
       const json = JSON.stringify(view)
-      for (const player of room.players) expect(json).not.toContain(player.token)
+      for (const player of room.players) {
+        expect(json).not.toContain(player.token)
+        expect(json).not.toContain(player.userId as string)
+      }
       expect(json).not.toContain('secret')
+      expect(json).not.toContain('USERID')
+      expect(json).not.toContain('ticket')
       const hidden = seat === 0 ? opponent : (room.game?.racks[0] as string[])
       expect(json).not.toContain(JSON.stringify(hidden))
       expect(json).not.toContain(JSON.stringify(room.game?.bag.slice(0, 3)))
@@ -80,13 +90,15 @@ describe('viewFor: privacy', () => {
       ['v', 'code', 'venue', 'table', 'status', 'closedReason', 'version', 'mySeat', 'host', 'config', 'players', 'game', 'myRack'].sort(),
     )
     expect(Object.keys(view.players[0] as object).sort()).toEqual(
-      ['seat', 'nickname', 'connected', 'disconnectedAt', 'score'].sort(),
+      ['seat', 'nickname', 'avatar', 'connected', 'disconnectedAt', 'score'].sort(),
     )
     expect(Object.keys(view.game as object).sort()).toEqual(
       ['letters', 'currentPlayerIndex', 'passStreak', 'bagCount', 'rackCounts', 'winners', 'lastMove'].sort(),
     )
     expect(Object.keys(view.config).sort()).toEqual(['languages', 'maxPlayers'])
     expect(strings(view)).not.toContain('token')
+    expect(strings(view)).not.toContain('userId')
+    expect(strings(view)).not.toContain('ticket')
   })
 
   test('the view is a copy: later room changes do not alter an earlier snapshot', () => {
@@ -98,6 +110,25 @@ describe('viewFor: privacy', () => {
     expect(JSON.stringify(view)).toBe(before)
   })
 })
+
+describe('viewFor: identity', () => {
+  test('shows each seat\'s public avatar id and nothing that identifies the account', () => {
+    const fx = fixture()
+    const avatar = createAvatarId(new Uint8Array(16).fill(9))
+    let room = emptyLobby(fx)
+    room = ok(joinRoom(room, { nickname: 'Ann', userId: 'user_secret_1', avatar }, { now: NOW, random: fx.random })).room
+    room = ok(joinRoom(room, { nickname: 'Binh' }, { now: NOW, random: fx.random })).room
+    for (const seat of [0, 1]) {
+      const view = viewFor(room, seat)
+      expect(view.players.map((p) => p.avatar)).toEqual([avatar, null])
+      expect(JSON.stringify(view)).not.toContain('user_secret_1')
+    }
+    const listing = JSON.stringify(listOpenRooms([lobbyWithRoom(room)], 'beer-house'))
+    expect(listing).not.toContain('user_secret_1')
+  })
+})
+
+const lobbyWithRoom = (room: Room): Room => ({ ...room, players: room.players.slice(0, 1) })
 
 describe('viewFor: content', () => {
   test('lobby: no game, empty rack, null scores, host and my seat', () => {
@@ -118,8 +149,8 @@ describe('viewFor: content', () => {
       closedReason: null,
     })
     expect(view.players).toEqual([
-      { seat: 0, nickname: 'Ann', connected: true, disconnectedAt: null, score: null },
-      { seat: 1, nickname: 'Binh', connected: true, disconnectedAt: null, score: null },
+      { seat: 0, nickname: 'Ann', avatar: null, connected: true, disconnectedAt: null, score: null },
+      { seat: 1, nickname: 'Binh', avatar: null, connected: true, disconnectedAt: null, score: null },
     ])
   })
 

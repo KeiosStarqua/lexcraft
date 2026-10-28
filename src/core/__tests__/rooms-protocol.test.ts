@@ -5,10 +5,13 @@ import {
   parseClientMessage,
   serialize,
   utf8ByteLength,
+  type AvatarId,
   type ClientMessage,
   type RoomView,
   type ServerMessage,
 } from '@/core'
+
+const AVATAR = 'AAAAAAAAAAAAAAAAAAAAAA' as AvatarId
 
 const view: RoomView = {
   v: 1,
@@ -22,20 +25,35 @@ const view: RoomView = {
   host: 0,
   config: { maxPlayers: 2, languages: ['vi'] },
   players: [
-    { seat: 0, nickname: 'An', connected: true, disconnectedAt: null, score: null },
-    { seat: 1, nickname: 'Bình', connected: false, disconnectedAt: 1700000000000, score: null },
+    { seat: 0, nickname: 'An', avatar: null, connected: true, disconnectedAt: null, score: null },
+    { seat: 1, nickname: 'Bình', avatar: AVATAR, connected: false, disconnectedAt: 1700000000000, score: null },
   ],
   game: null,
   myRack: [],
 }
 
 const VIEW_JSON =
-  '{"v":1,"code":"ABCD","venue":"beer-house","table":"T07","status":"lobby","closedReason":null,"version":2,"mySeat":0,"host":0,"config":{"maxPlayers":2,"languages":["vi"]},"players":[{"seat":0,"nickname":"An","connected":true,"disconnectedAt":null,"score":null},{"seat":1,"nickname":"Bình","connected":false,"disconnectedAt":1700000000000,"score":null}],"game":null,"myRack":[]}'
+  '{"v":1,"code":"ABCD","venue":"beer-house","table":"T07","status":"lobby","closedReason":null,"version":2,"mySeat":0,"host":0,"config":{"maxPlayers":2,"languages":["vi"]},"players":[{"seat":0,"nickname":"An","avatar":null,"connected":true,"disconnectedAt":null,"score":null},{"seat":1,"nickname":"Bình","avatar":"AAAAAAAAAAAAAAAAAAAAAA","connected":false,"disconnectedAt":1700000000000,"score":null}],"game":null,"myRack":[]}'
 
 describe('protocol golden JSON', () => {
   const client: [string, ClientMessage, string][] = [
     ['join', { type: 'join', nickname: 'An' }, '{"type":"join","nickname":"An"}'],
     ['join with token', { type: 'join', nickname: 'An', token: 'abc123' }, '{"type":"join","nickname":"An","token":"abc123"}'],
+    [
+      'join with ticket',
+      { type: 'join', nickname: 'An', ticket: 'v1.e30.sig' },
+      '{"type":"join","nickname":"An","ticket":"v1.e30.sig"}',
+    ],
+    [
+      'join with a guest avatar id',
+      { type: 'join', nickname: 'An', avatarId: AVATAR },
+      '{"type":"join","nickname":"An","avatarId":"AAAAAAAAAAAAAAAAAAAAAA"}',
+    ],
+    [
+      'rejoin with token, ticket and avatar id',
+      { type: 'join', nickname: 'An', token: 'abc123', ticket: 'v1.e30.sig', avatarId: AVATAR },
+      '{"type":"join","nickname":"An","token":"abc123","ticket":"v1.e30.sig","avatarId":"AAAAAAAAAAAAAAAAAAAAAA"}',
+    ],
     ['start', { type: 'start' }, '{"type":"start"}'],
     [
       'place',
@@ -90,6 +108,33 @@ describe('parseClientMessage', () => {
     })
   })
 
+  test('old v1 joins (no ticket, no avatar id) still parse unchanged', () => {
+    expect(parseClientMessage('{"type":"join","nickname":"An"}')).toEqual({ ok: true, message: { type: 'join', nickname: 'An' } })
+    expect(parseClientMessage('{"type":"join","nickname":"An","token":"abc123"}')).toEqual({
+      ok: true,
+      message: { type: 'join', nickname: 'An', token: 'abc123' },
+    })
+  })
+
+  test('a malformed avatar id is dropped, not fatal (a stale value must not stop a guest)', () => {
+    for (const avatarId of ['short', 5, null, 'A'.repeat(22) + '!', 'AAAAAAAAAAAAAAAAAAAAAB']) {
+      expect(parseClientMessage(JSON.stringify({ type: 'join', nickname: 'An', avatarId }))).toEqual({
+        ok: true,
+        message: { type: 'join', nickname: 'An' },
+      })
+    }
+  })
+
+  test('a ticket of any shape up to the size limit reaches the verifier; ticket-invalid is the server\'s answer', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'join', nickname: 'An', ticket: 'not.a.ticket' }))).toEqual({
+      ok: true,
+      message: { type: 'join', nickname: 'An', ticket: 'not.a.ticket' },
+    })
+    expect(
+      serialize(errorMessage({ code: 'ticket-invalid', message: 'x' })),
+    ).toBe('{"type":"error","code":"ticket-invalid","message":"x"}')
+  })
+
   test.each([
     ['not JSON', '{nope'],
     ['empty', ''],
@@ -104,6 +149,9 @@ describe('parseClientMessage', () => {
     ['join with numeric nickname', '{"type":"join","nickname":5}'],
     ['join with huge nickname', `{"type":"join","nickname":"${'a'.repeat(65)}"}`],
     ['join with a bad token', '{"type":"join","nickname":"An","token":"has space"}'],
+    ['join with a numeric ticket', '{"type":"join","nickname":"An","ticket":5}'],
+    ['join with an empty ticket', '{"type":"join","nickname":"An","ticket":""}'],
+    ['join with an oversized ticket', `{"type":"join","nickname":"An","ticket":"${'t'.repeat(513)}"}`],
     ['join with a numeric token', '{"type":"join","nickname":"An","token":7}'],
     ['pass without base', '{"type":"pass"}'],
     ['pass with negative base', '{"type":"pass","base":-1}'],

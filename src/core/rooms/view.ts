@@ -27,6 +27,7 @@ export function viewFor(room: Room, seat: number): RoomView {
     players: room.players.map((player) => ({
       seat: player.seat,
       nickname: player.nickname,
+      avatar: player.avatar,
       connected: player.connected,
       disconnectedAt: player.disconnectedAt,
       score: showGame ? (game.players[player.seat]?.score ?? 0) : null,

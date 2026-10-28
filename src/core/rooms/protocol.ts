@@ -1,3 +1,5 @@
+import { isAvatarId, type AvatarId } from '../account/avatar'
+import { MAX_TICKET_LENGTH } from '../account/constants'
 import { MAX_BOARD_SIZE } from '../board'
 import { RACK_SIZE } from '../tiles'
 import { MAX_FRAME_BYTES } from './constants'
@@ -15,6 +17,13 @@ export interface JoinMessage {
   readonly type: 'join'
   readonly nickname: string
   readonly token?: string
+  /**
+   * Signed-in only (plan 3.2): a 60 s room ticket from `POST /api/account/ticket`.
+   * Used for a new seat, ignored on a rejoin by `token`. Never echoed back.
+   */
+  readonly ticket?: string
+  /** Guest pass-through: the avatar id of a guest's own selfie. Ignored when a valid ticket is present. */
+  readonly avatarId?: AvatarId
 }
 export interface StartMessage {
   readonly type: 'start'
@@ -105,13 +114,29 @@ export function parseClientMessage(frame: unknown): ParseResult {
 
   switch (value.type) {
     case 'join': {
-      const { nickname, token } = value
+      const { nickname, token, ticket, avatarId } = value
       if (typeof nickname !== 'string' || nickname.length > MAX_RAW_NICKNAME) {
         return bad('Nickname is missing or too long')
       }
-      if (token === undefined) return { ok: true, message: { type: 'join', nickname } }
-      if (typeof token !== 'string' || !TOKEN_FORMAT.test(token)) return bad('Token is not valid')
-      return { ok: true, message: { type: 'join', nickname, token } }
+      if (token !== undefined && (typeof token !== 'string' || !TOKEN_FORMAT.test(token))) {
+        return bad('Token is not valid')
+      }
+      // A malformed ticket is not a protocol error: the server answers `ticket-invalid`.
+      // Only the type and size are checked here, so a huge value never reaches the verifier.
+      if (ticket !== undefined && (typeof ticket !== 'string' || ticket.length === 0 || ticket.length > MAX_TICKET_LENGTH)) {
+        return bad('Ticket is not valid')
+      }
+      return {
+        ok: true,
+        message: {
+          type: 'join',
+          nickname,
+          ...(token === undefined ? {} : { token }),
+          ...(ticket === undefined ? {} : { ticket }),
+          // A bad avatar id is dropped, never fatal: a stale value must not stop a guest from sitting down.
+          ...(isAvatarId(avatarId) ? { avatarId } : {}),
+        },
+      }
     }
     case 'start':
     case 'leave':

@@ -1,3 +1,4 @@
+import type { AvatarId } from '../account/avatar'
 import type { ActionErrorCode, GameState, Placement } from '../game'
 import type { Letter } from '../tiles'
 
@@ -21,6 +22,13 @@ export interface RoomPlayer {
   /** 1..16 chars, trimmed, NFC, no control chars, unique within the room. */
   readonly nickname: string
   readonly token: string
+  /**
+   * Account user id of a ticketed seat (plan 3.2), `null` for a guest. Internal:
+   * it never appears in a `RoomView`, a listing or a log.
+   */
+  readonly userId: string | null
+  /** Avatar id shown to the table: the ticket's for a signed-in seat, the guest's own pass-through otherwise. */
+  readonly avatar: AvatarId | null
   readonly connected: boolean
   /** Epoch ms of the last drop; `null` while connected. Drives Q3 and expiry. */
   readonly disconnectedAt: number | null
@@ -75,6 +83,8 @@ export type RoomErrorCode =
   | 'stale'
   | 'invalid-message'
   | 'server-busy'
+  /** The join carried a ticket that is expired, forged or malformed (plan 3.2). The socket stays open; resend `join` without it to play as a guest. */
+  | 'ticket-invalid'
   | ActionErrorCode
 
 export interface RoomError {
@@ -162,6 +172,8 @@ export interface RoomView {
   readonly players: readonly {
     readonly seat: number
     readonly nickname: string
+    /** Public avatar id, or `null` (initials). Never the account user id. */
+    readonly avatar: AvatarId | null
     readonly connected: boolean
     /** Epoch ms of the drop; lets the UI offer "End game" after 5 minutes (Q3). */
     readonly disconnectedAt: number | null

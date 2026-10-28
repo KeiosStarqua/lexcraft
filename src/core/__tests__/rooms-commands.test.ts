@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   canEndGame,
+  createAvatarId,
   createDefaultBoard,
   createRoom,
   createRoomCode,
@@ -219,6 +220,35 @@ describe('joinRoom', () => {
     ok(joinRoom(room, { nickname: 'x', token: room.players[1]?.token }, { now: NOW, random: fx.random }))
     const closed = ok(leaveRoom(lobby(fx), 0, NOW)).room
     expect(err(joinRoom(closed, { nickname: 'Cu', token: lobby(fx).players[0]?.token }, { now: NOW, random: fx.random })).code).toBe('bad-state')
+  })
+})
+
+describe('joinRoom: identity', () => {
+  const AVATAR = createAvatarId(new Uint8Array(16).fill(7))
+
+  test('a guest seat has no user id and no avatar by default', () => {
+    const fx = fixture()
+    const room = lobby(fx)
+    expect(room.players.map((p) => [p.userId, p.avatar])).toEqual([[null, null], [null, null]])
+  })
+
+  test('a resolved identity is stored on the new seat, with the avatar pass-through', () => {
+    const fx = fixture()
+    const base = emptyLobby(fx)
+    const signedIn = ok(joinRoom(base, { nickname: 'Ann', userId: 'user_1', avatar: AVATAR }, { now: NOW, random: fx.random }))
+    expect(signedIn.room.players[0]).toMatchObject({ userId: 'user_1', avatar: AVATAR })
+    const guest = ok(joinRoom(signedIn.room, { nickname: 'Binh', avatar: AVATAR }, { now: NOW, random: fx.random }))
+    expect(guest.room.players[1]).toMatchObject({ userId: null, avatar: AVATAR })
+  })
+
+  test('a rejoin by token keeps the seat identity and ignores any new one', () => {
+    const fx = fixture()
+    const first = ok(joinRoom(emptyLobby(fx), { nickname: 'Ann', userId: 'user_1', avatar: AVATAR }, { now: NOW, random: fx.random }))
+    const again = ok(
+      joinRoom(first.room, { nickname: 'Ann', token: first.token, userId: 'someone_else', avatar: null }, { now: NOW, random: fx.random }),
+    )
+    expect(again.rejoined).toBe(true)
+    expect(again.room.players[0]).toMatchObject({ userId: 'user_1', avatar: AVATAR })
   })
 })
 
