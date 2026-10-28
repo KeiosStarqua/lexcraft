@@ -12,6 +12,7 @@ import {
   submitMove,
   viewFor,
   createRoom,
+  type AvatarId,
   type Random,
   type Room,
   type RoomEngine,
@@ -43,8 +44,17 @@ interface Attached {
   open: boolean
 }
 
+/** Test double for the server's ticket check: the identity a ticket stands for, or `null` for an invalid one. */
+export type FakeTicketVerifier = (ticket: string) => { userId: string; avatar: AvatarId | null } | null
+
 export function createFakeRoomServer(
-  options: { random?: Random; engine?: RoomEngine; now?: number } = {},
+  options: {
+    random?: Random
+    engine?: RoomEngine
+    now?: number
+    /** Without it the fake behaves like a server with no `ACCOUNT_TICKET_SECRET`: tickets are ignored (guest join). */
+    verifyTicket?: FakeTicketVerifier
+  } = {},
 ): FakeRoomServer {
   const random = options.random ?? createSeededRandom(1)
   const engine = options.engine ?? createStubRoomEngine({ random: createSeededRandom(2) })
@@ -82,7 +92,20 @@ export function createFakeRoomServer(
     if (message.type === 'ping') return sendTo(socket, { type: 'pong' })
 
     if (message.type === 'join') {
-      const joined = joinRoom(room, message.token === undefined ? { nickname: message.nickname } : { nickname: message.nickname, token: message.token }, { now, random })
+      const returning = message.token !== undefined && room.players.some((player) => player.token === message.token)
+      let identity: { userId: string | null; avatar: AvatarId | null } = { userId: null, avatar: message.avatarId ?? null }
+      if (message.ticket !== undefined && !returning && options.verifyTicket) {
+        const verified = options.verifyTicket(message.ticket)
+        if (verified === null) {
+          return sendTo(socket, { type: 'error', code: 'ticket-invalid', message: 'Your sign-in could not be checked. Try again or join as a guest' })
+        }
+        identity = verified
+      }
+      const joined = joinRoom(
+        room,
+        { nickname: message.nickname, ...(message.token === undefined ? {} : { token: message.token }), ...identity },
+        { now, random },
+      )
       if (!joined.ok) return sendTo(socket, errorMessage(joined.error))
       socket.seat = joined.seat
       store(joined.room)

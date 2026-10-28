@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { createMemoryStore, createRoomsStorage, LAST_KEY, NICKNAME_KEY, tokenKey } from './storage'
+import { createAvatarId } from '@/core'
+import { createMemoryStore, createRoomsStorage, GUEST_AVATAR_KEY, LAST_KEY, NICKNAME_KEY, tokenKey } from './storage'
 
 function fresh() {
   const local = createMemoryStore()
@@ -46,5 +47,25 @@ describe('rooms storage', () => {
     storage.intent.mark('K7QM')
     expect(storage.intent.has('K7QM')).toBe(true)
     expect(local.getItem('lexcraft.rooms.join.K7QM')).toBeNull()
+  })
+})
+
+describe('guest avatar record (read only)', () => {
+  const id = createAvatarId(new Uint8Array(16).fill(3))
+  const storageWith = (raw: string | null) => {
+    const local = createMemoryStore()
+    if (raw !== null) local.setItem(GUEST_AVATAR_KEY, raw)
+    return createRoomsStorage(local, createMemoryStore())
+  }
+
+  test('reads only the id of the avatar feature record', () => {
+    expect(storageWith(JSON.stringify({ id, deleteKey: 'whatever-secret' })).avatar.get()).toBe(id)
+    expect(storageWith(JSON.stringify({ id, deleteKey: null })).avatar.get()).toBe(id)
+  })
+
+  test('nothing, damaged text and a bad id all read as none', () => {
+    for (const raw of [null, '', '{', 'null', '5', '[]', JSON.stringify({ id: 'short' }), JSON.stringify({})]) {
+      expect(storageWith(raw).avatar.get()).toBeNull()
+    }
   })
 })

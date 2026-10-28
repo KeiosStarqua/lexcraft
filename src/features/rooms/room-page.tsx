@@ -1,12 +1,15 @@
 import { ArrowLeft, ArrowsClockwise } from '@phosphor-icons/react'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
 import { sanitizeNickname, type RoomClosedReason, type RoomView } from '@/core'
+import { useSession } from '@/shared/auth'
 import { Button } from '@/shared/ui/button'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
+import { fetchRoomTicket, type TicketResult } from './api'
 import { isRoomCode } from './labels'
 import { Lobby } from './lobby'
 import { NicknameField } from './nickname-field'
+import { nicknameFieldValue } from './nickname-prefill'
 import { OnlineGame } from './online-game'
 import { getRoomsStorage, type RoomsStorage } from './storage'
 import type { RoomTransport } from './transport'
@@ -50,7 +53,7 @@ function RoomEntry({ code, transport, storage = getRoomsStorage() }: RoomPagePro
     return (
       <JoinGate
         code={code}
-        initial={storage.nickname.get() ?? ''}
+        stored={storage.nickname.get()}
         onJoin={(clean) => {
           storage.nickname.set(clean)
           storage.intent.mark(code)
@@ -70,8 +73,15 @@ function RoomEntry({ code, transport, storage = getRoomsStorage() }: RoomPagePro
 }
 
 /** Asks for a nickname when someone opens an invite link with no seat yet. */
-function JoinGate({ code, initial, onJoin }: { code: string; initial: string; onJoin: (nickname: string) => void }) {
-  const [value, setValue] = useState(initial)
+function JoinGate({ code, stored, onJoin }: { code: string; stored: string | null; onJoin: (nickname: string) => void }) {
+  // `typed` stays null until the player edits the field, so a profile that loads late fills it without overwriting anything typed.
+  const [typed, setTyped] = useState<string | null>(null)
+  const session = useSession()
+  const value = nicknameFieldValue({
+    typed,
+    stored,
+    profileNickname: session.status === 'signed-in' ? session.profile.nickname : null,
+  })
   const [error, setError] = useState<string | null>(null)
   const online = useOnlineStatus()
 
@@ -94,7 +104,7 @@ function JoinGate({ code, initial, onJoin }: { code: string; initial: string; on
       ) : null}
       <form onSubmit={submit}>
         <Card>
-          <NicknameField id="join-nickname" value={value} error={error} autoFocus onChange={(next) => { setValue(next); setError(null) }} />
+          <NicknameField id="join-nickname" value={value} error={error} autoFocus onChange={(next) => { setTyped(next); setError(null) }} />
           <Button type="submit" size="lg" disabled={!online}>
             Join room
           </Button>
@@ -117,10 +127,12 @@ function RoomSession({
 }) {
   const navigate = useNavigate()
   const online = useOnlineStatus()
+  const ticketSource = useTicketSource()
   const { client, snapshot } = useRoomConnection({
     code,
     nickname,
     storage,
+    ticketSource,
     ...(transport ? { transport } : {}),
   })
   const { view, phase, fatal } = snapshot
@@ -184,6 +196,22 @@ function RoomSession({
   }
 
   return <OnlineGame view={view} snapshot={snapshot} client={client} />
+}
+
+/**
+ * Room tickets for the connection (plan unit A4). The room client is created
+ * once, so the source reads the session at call time: a known guest (or an
+ * account service that is down) skips the request, while a session that is
+ * still loading asks and lets the `401` decide. It never throws.
+ */
+function useTicketSource(): () => Promise<TicketResult> {
+  const session = useSession()
+  const latest = useRef(session)
+  latest.current = session
+  return useCallback(
+    () => (latest.current.status === 'guest' ? Promise.resolve<TicketResult>({ kind: 'guest' }) : fetchRoomTicket()),
+    [],
+  )
 }
 
 const CLOSED_TEXT: Record<RoomClosedReason, string> = {

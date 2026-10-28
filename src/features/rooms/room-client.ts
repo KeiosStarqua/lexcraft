@@ -13,6 +13,7 @@ import {
   reconnectDelay,
   STALE_AFTER_MS,
 } from './backoff'
+import type { TicketResult } from './api'
 import { parseServerFrame } from './server-frame'
 import type { RoomsStorage } from './storage'
 import type { RoomSocket, RoomTransport } from './transport'
@@ -69,6 +70,12 @@ const browserTimers: Timers = {
   clearInterval: (handle) => window.clearInterval(handle as number),
 }
 
+/** Asks the account service for a fresh room ticket (`fetchRoomTicket` in the app, a stub in tests). */
+export type TicketSource = () => Promise<TicketResult>
+
+/** Pause before the one retry of a failed ticket request. */
+export const TICKET_RETRY_MS = 300
+
 export interface RoomClientOptions {
   readonly code: string
   /** Sent in `join`; ignored by the server when the token is valid. */
@@ -77,6 +84,13 @@ export interface RoomClientOptions {
   readonly storage: RoomsStorage
   readonly timers?: Timers
   readonly now?: () => number
+  /**
+   * Signed-in identity (plan unit A4). Called before the first `join` of a new
+   * seat (never on a rejoin by token). `ticket` is sent with the join; `guest`
+   * or a second `failed` joins as a guest, so the account service being down
+   * never keeps anyone out of a room. Omit it for a plain guest client.
+   */
+  readonly ticketSource?: TicketSource
 }
 
 export interface RoomClient {
@@ -123,6 +137,8 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
   let reconnectTimer: unknown = null
   let probeTimer: unknown = null
   let errorTimer: unknown = null
+  /** Server `ticket-invalid` answers in the current connection attempt. */
+  let ticketRefusals = 0
 
   const set = (patch: Partial<ClientSnapshot>): void => {
     snapshot = { ...snapshot, ...patch }
@@ -198,6 +214,12 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
     if (!message || message.type === 'pong') return
 
     if (message.type === 'error') {
+      if (message.code === 'ticket-invalid' && snapshot.view === null && isOpen) {
+        // The server refused the ticket but kept the socket: try once with a fresh ticket, then as a guest.
+        ticketRefusals += 1
+        void sendJoin(generation, ticketRefusals === 1)
+        return
+      }
       if (snapshot.view === null) {
         if (FATAL_FORGET_TOKEN.includes(message.code)) storage.token.clear(code)
         set({ phase: 'failed', fatal: { code: message.code, message: message.message }, busy: false })
@@ -223,6 +245,52 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
     set({ phase: view.status === 'closed' ? 'ended' : 'live', view, busy: false })
   }
 
+  function startHeartbeat(): void {
+    if (!isOpen || heartbeat !== null) return
+    lastFrameAt = now()
+    heartbeat = timers.setInterval(() => {
+      if (now() - lastFrameAt > STALE_AFTER_MS) {
+        dropSocket()
+        handleClosed()
+        return
+      }
+      sendRaw({ type: 'ping' })
+    }, HEARTBEAT_MS)
+  }
+
+  /** Sends `join` with the stored token, an optional ticket and the guest avatar id. */
+  function sendJoinNow(ticket: string | null): void {
+    const token = storage.token.get(code)
+    const avatarId = storage.avatar.get()
+    sendRaw({
+      type: 'join',
+      nickname: options.nickname,
+      ...(token === null ? {} : { token }),
+      ...(ticket === null ? {} : { ticket }),
+      ...(avatarId === null ? {} : { avatarId }),
+    })
+  }
+
+  /**
+   * Gets a ticket (one retry after a failure) and sends `join`; with
+   * `useTicket` false, or no ticket to be had, joins as a guest. Does nothing if
+   * the socket was replaced meanwhile.
+   */
+  async function sendJoin(mine: number, useTicket: boolean): Promise<void> {
+    let ticket: string | null = null
+    const source = options.ticketSource
+    if (useTicket && source) {
+      let result = await source().catch((): TicketResult => ({ kind: 'failed' }))
+      if (result.kind === 'failed' && mine === generation) {
+        await new Promise<void>((resolve) => timers.setTimeout(resolve, TICKET_RETRY_MS))
+        if (mine === generation) result = await source().catch((): TicketResult => ({ kind: 'failed' }))
+      }
+      if (result.kind === 'ticket') ticket = result.ticket
+    }
+    if (mine !== generation || !isOpen) return
+    sendJoinNow(ticket)
+  }
+
   function open(): void {
     reconnectTimer = stopTimer(reconnectTimer)
     dropSocket()
@@ -233,20 +301,15 @@ export function createRoomClient(options: RoomClientOptions): RoomClient {
         if (mine !== generation) return
         isOpen = true
         lastFrameAt = now()
-        const token = storage.token.get(code)
-        sendRaw({
-          type: 'join',
-          nickname: options.nickname,
-          ...(token === null ? {} : { token }),
-        })
-        heartbeat = timers.setInterval(() => {
-          if (now() - lastFrameAt > STALE_AFTER_MS) {
-            dropSocket()
-            handleClosed()
-            return
-          }
-          sendRaw({ type: 'ping' })
-        }, HEARTBEAT_MS)
+        ticketRefusals = 0
+        // A seat token needs no ticket: a returning player is already known to the server.
+        const wantTicket = options.ticketSource !== undefined && storage.token.get(code) === null
+        if (wantTicket) {
+          void sendJoin(mine, true).then(startHeartbeat)
+        } else {
+          sendJoinNow(null)
+          startHeartbeat()
+        }
       },
       onMessage: (frame) => {
         if (mine === generation) handleFrame(frame)

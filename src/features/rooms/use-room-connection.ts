@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { createRoomClient, type ClientSnapshot, type RoomClient } from './room-client'
+import { createRoomClient, type ClientSnapshot, type RoomClient, type TicketSource } from './room-client'
 import { getRoomsStorage, type RoomsStorage } from './storage'
 import { webSocketTransport, type RoomTransport } from './transport'
 
@@ -9,6 +9,8 @@ interface UseRoomConnectionOptions {
   /** Defaults to the real WebSocket; tests and offline UI work inject a fake. */
   transport?: RoomTransport
   storage?: RoomsStorage
+  /** Signed-in identity: asks for a room ticket before a new seat is taken. Omit for a guest-only connection. */
+  ticketSource?: TicketSource
 }
 
 /**
@@ -21,8 +23,9 @@ export function useRoomConnection({
   nickname,
   transport = webSocketTransport,
   storage = getRoomsStorage(),
+  ticketSource,
 }: UseRoomConnectionOptions): { client: RoomClient; snapshot: ClientSnapshot } {
-  const [client] = useState(() => createRoomClient({ code, nickname, transport, storage }))
+  const [client] = useState(() => createRoomClient({ code, nickname, transport, storage, ...(ticketSource ? { ticketSource } : {}) }))
 
   useEffect(() => {
     client.start()

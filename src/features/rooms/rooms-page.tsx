@@ -12,6 +12,8 @@ import {
   sanitizeNickname,
   type RoomListing,
 } from '@/core'
+import { AccountChip } from '@/features/account'
+import { useSession } from '@/shared/auth'
 import { Button } from '@/shared/ui/button'
 import { Badge } from '@/shared/ui/badge'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -21,6 +23,7 @@ import { PageShell } from '@/shared/ui/page-shell'
 import { createRoomRequest, openRoomsQueryOptions } from './api'
 import { isRoomCode, languageLabel, normalizeRoomCode, sortRoomsForTable, venueChipText } from './labels'
 import { NicknameField } from './nickname-field'
+import { nicknameFieldValue } from './nickname-prefill'
 import { getRoomsStorage } from './storage'
 import { useOnlineStatus } from './use-online-status'
 
@@ -40,7 +43,14 @@ export function RoomsPage() {
   const storage = useMemo(getRoomsStorage, [])
   const online = useOnlineStatus()
 
-  const [nickname, setNickname] = useState(() => storage.nickname.get() ?? '')
+  const session = useSession()
+  // `typed` stays null until the player edits the field: the profile nickname fills it, never overwriting typed text.
+  const [typed, setTyped] = useState<string | null>(null)
+  const nickname = nicknameFieldValue({
+    typed,
+    stored: storage.nickname.get(),
+    profileNickname: session.status === 'signed-in' ? session.profile.nickname : null,
+  })
   const [nicknameError, setNicknameError] = useState<string | null>(null)
   const [languages, setLanguages] = useState<readonly string[]>(DEFAULT_ROOM_LANGUAGES)
   const [seats, setSeats] = useState(DEFAULT_ROOM_PLAYERS)
@@ -60,7 +70,7 @@ export function RoomsPage() {
       document.getElementById('rooms-nickname')?.focus()
       return
     }
-    setNickname(clean)
+    setTyped(clean)
     storage.nickname.set(clean)
     storage.intent.mark(code)
     void navigate({ to: '/rooms/$code', params: { code } })
@@ -133,6 +143,8 @@ export function RoomsPage() {
         </Card>
       ) : null}
 
+      <AccountChip className="self-start" />
+
       <Card>
         <CardTitle>Who are you?</CardTitle>
         <NicknameField
@@ -140,7 +152,7 @@ export function RoomsPage() {
           value={nickname}
           error={nicknameError}
           onChange={(value) => {
-            setNickname(value)
+            setTyped(value)
             setNicknameError(null)
           }}
         />

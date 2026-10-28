@@ -84,3 +84,42 @@ export async function createRoomRequest(request: CreateRoomRequest): Promise<{ c
   if (typeof body.code !== 'string') throw new RoomsApiError('Could not create the room. Try again.')
   return { code: body.code }
 }
+
+// ---------------------------------------------------------------- room ticket (plan unit A4)
+
+/** What asking the account service for a room ticket came to. */
+export type TicketResult =
+  /** Signed in: a 60 s ticket that proves who is joining. */
+  | { readonly kind: 'ticket'; readonly ticket: string }
+  /** Not signed in (`401`): join as a guest. Not an error. */
+  | { readonly kind: 'guest' }
+  /** The account service did not answer properly (down, slow, `5xx`, not JSON). */
+  | { readonly kind: 'failed' }
+
+/** Gives up on the account service after this long, so a hung one cannot hold a join past the server's 10 s limit. */
+export const TICKET_TIMEOUT_MS = 3000
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
+
+/**
+ * `POST /api/account/ticket` (same origin, session cookie). Never throws: the
+ * account service is optional, so every failure is a result and the join
+ * carries on as a guest.
+ */
+export async function fetchRoomTicket(fetchImpl: FetchLike = fetch, timeoutMs = TICKET_TIMEOUT_MS): Promise<TicketResult> {
+  let response: Response
+  try {
+    response = await fetchImpl('/api/account/ticket', {
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  } catch {
+    return { kind: 'failed' }
+  }
+  if (response.status === 401) return { kind: 'guest' }
+  if (!response.ok) return { kind: 'failed' }
+  const data: unknown = await response.json().catch(() => null)
+  const ticket = typeof data === 'object' && data !== null ? (data as Record<string, unknown>).ticket : undefined
+  return typeof ticket === 'string' && ticket.length > 0 ? { kind: 'ticket', ticket } : { kind: 'failed' }
+}

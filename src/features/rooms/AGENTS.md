@@ -7,10 +7,12 @@ Client of the temporary demo rooms (Beer House pilot; plan R3, `docs/plans/2026-
 ## Ownership
 
 - `rooms-page.tsx` (S1: venue/table chip, nickname + "no personal data" line, polled open-room list, Create with language and seats, "Have a code?", Rejoin), `room-page.tsx` (`/rooms/$code`: nickname gate for invite links, session, lobby/play/closed/failed screens), `lobby.tsx` (S2), `online-game.tsx` (S3/S4 on the shared Phaser board, plus the Q3 "End game" bar), `rooms-layout.tsx` (`/rooms` shows S1 or its child route)
-- `room-client.ts` (framework-free connection: join with stored token, heartbeat, backoff reconnect, probe, busy/error state), `use-room-connection.ts` (React hook; reconnects on `online` and when the tab is visible), `transport.ts` (`RoomTransport` seam + same-origin WebSocket), `fake-transport.ts` (in-memory room server on the R1 core; tests and offline UI only, not imported by shipped code), `server-frame.ts`, `backoff.ts`
-- `viewer-session.ts` (pure viewer adapter: `RoomView` to `PlaySession`/`GameState`, `onlineReducer` staging, Q3 `awayPlayers`), `commit.ts` (staged turn to `place`/`exchange`/`pass`), `storage.ts` (`lexcraft.rooms.*` keys: nickname, token per code, last room, per-tab join intent), `labels.ts`, `search-schema.ts` (`venue`, `table`; invalid labels are dropped), `api.ts` (`GET`/`POST /api/rooms`)
+- `room-client.ts` (framework-free connection: join with stored token, heartbeat, backoff reconnect, probe, busy/error state), `use-room-connection.ts` (React hook; reconnects on `online` and when the tab is visible), `transport.ts` (`RoomTransport` seam + same-origin WebSocket), `fake-transport.ts` (in-memory room server on the R1 core; tests and offline UI only, not imported by shipped code; `verifyTicket` makes it check tickets like the real server, without it tickets are ignored), `server-frame.ts`, `backoff.ts`
+- `viewer-session.ts` (pure viewer adapter: `RoomView` to `PlaySession`/`GameState`, `onlineReducer` staging, Q3 `awayPlayers`), `commit.ts` (staged turn to `place`/`exchange`/`pass`), `storage.ts` (`lexcraft.rooms.*` keys: nickname, token per code, last room, per-tab join intent), `labels.ts`, `search-schema.ts` (`venue`, `table`; invalid labels are dropped), `api.ts` (`GET`/`POST /api/rooms`, plus `fetchRoomTicket`: `POST /api/account/ticket`, 3 s timeout, never throws), `nickname-prefill.ts` (pure: what the nickname field shows)
 
 ## Local Contracts
+
+- Identity (Beer House Phase 1, unit A4; all optional, a guest is never blocked): when the visitor is not known to be a guest, `room-page.tsx` passes `RoomClient` a `ticketSource` (`fetchRoomTicket`; a known guest or a down account service skips it). Only a new seat asks for a ticket: with a stored seat token the client sends no ticket and asks for none. A failed request is retried once after `TICKET_RETRY_MS`, then the join goes out without a ticket (guest). A `ticket-invalid` answer (the socket stays open) fetches one fresh ticket, then falls back to a guest `join`; it is never a fatal error. A guest's own avatar id (`lexcraft.avatar.guest`, written by `features/avatar`, read-only here) rides along as `avatarId`. The nickname field is prefilled from the profile for a signed-in player and from the last room otherwise, and text the player typed is never overwritten (`typed` stays `null` until they edit). The user id, ticket and avatar record's delete key never reach a view, a log or `localStorage` of this feature.
 
 - Wire types, limits and `viewFor` come from `@/core` (`src/core/rooms`, frozen); do not change them here. Server frames are parsed by `server-frame.ts` (core parses client frames only).
 - The client never applies a move. `play`, `exchange` and `pass` are not dispatched to `sessionReducer` online; `commit.ts` builds the message and the server `error` is the authority (shown in `StatusLine`). Staging cases are reused unchanged and only run on the viewer's turn.
@@ -26,7 +28,7 @@ Client of the temporary demo rooms (Beer House pilot; plan R3, `docs/plans/2026-
 
 ## Verification
 
-- `bun test src/features/rooms` (pure helpers, viewer adapter, commit mapping, reconnect/backoff/heartbeat and full games against the fake room server), plus `bun run typecheck` and `bun run build`.
+- `bun test src/features/rooms` (pure helpers, identity in `room-identity.test.ts`, viewer adapter, commit mapping, reconnect/backoff/heartbeat and full games against the fake room server), plus `bun run typecheck` and `bun run build`.
 
 ## Child DOX Index
 

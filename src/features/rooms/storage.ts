@@ -1,3 +1,5 @@
+import { isAvatarId, type AvatarId } from '@/core'
+
 /**
  * What the Rooms feature remembers in the browser (plan 3.2): the nickname, one
  * secret seat token per room code (for auto-rejoin), and the last room. All keys
@@ -71,10 +73,17 @@ export interface RoomsStorage {
   token: { get(code: string): string | null; set(code: string, token: string): void; clear(code: string): void }
   /** The room to offer "Rejoin" for. */
   last: { get(): LastRoom | null; set(room: LastRoom): void; clear(): void }
+  /**
+   * The avatar id of a guest's own selfie on this device (plan unit A4: pass-through
+   * in `join`). Read-only here: the avatar feature owns the record.
+   */
+  avatar: { get(): AvatarId | null }
   /** The guest confirmed a nickname for this room in this tab (so the invite page can join straight away). */
   intent: { has(code: string): boolean; mark(code: string): void }
 }
 
+/** The guest avatar record the avatar feature writes (`{ id, deleteKey }`); only `id` is read, and only to be sent along in `join`. */
+export const GUEST_AVATAR_KEY = 'lexcraft.avatar.guest'
 export const NICKNAME_KEY = 'lexcraft.rooms.nickname'
 export const LAST_KEY = 'lexcraft.rooms.last'
 export const tokenKey = (code: string): string => `lexcraft.rooms.token.${code}`
@@ -89,6 +98,18 @@ function parseLast(raw: string | null): LastRoom | null {
     if (typeof code !== 'string' || typeof venue !== 'string') return null
     if (table !== null && typeof table !== 'string') return null
     return { code, venue, table }
+  } catch {
+    return null
+  }
+}
+
+function parseGuestAvatarId(raw: string | null): AvatarId | null {
+  if (raw === null) return null
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (typeof value !== 'object' || value === null) return null
+    const { id } = value as { id?: unknown }
+    return isAvatarId(id) ? id : null
   } catch {
     return null
   }
@@ -110,6 +131,7 @@ export function createRoomsStorage(local: KeyValueStore, session: KeyValueStore)
       set: (room) => local.setItem(LAST_KEY, JSON.stringify(room)),
       clear: () => local.removeItem(LAST_KEY),
     },
+    avatar: { get: () => parseGuestAvatarId(local.getItem(GUEST_AVATAR_KEY)) },
     intent: {
       has: (code) => session.getItem(intentKey(code)) !== null,
       mark: (code) => session.setItem(intentKey(code), '1'),
