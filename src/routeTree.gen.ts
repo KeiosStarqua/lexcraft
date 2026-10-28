@@ -10,9 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as NewGameRouteImport } from './routes/new-game'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as RoomsCodeRouteImport } from './routes/rooms.$code'
@@ -20,6 +22,11 @@ import { Route as RoomsCodeRouteImport } from './routes/rooms.$code'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditorRoute = EditorRouteImport.update({
@@ -35,6 +42,11 @@ const NewGameRoute = NewGameRouteImport.update({
 const PlayRoute = PlayRouteImport.update({
   id: '/play',
   path: '/play',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoomsRoute = RoomsRouteImport.update({
@@ -55,18 +67,22 @@ const RoomsCodeRoute = RoomsCodeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/editor': typeof EditorRoute
   '/new-game': typeof NewGameRoute
   '/play': typeof PlayRoute
+  '/privacy': typeof PrivacyRoute
   '/rooms': typeof RoomsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/rooms/$code': typeof RoomsCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/editor': typeof EditorRoute
   '/new-game': typeof NewGameRoute
   '/play': typeof PlayRoute
+  '/privacy': typeof PrivacyRoute
   '/rooms': typeof RoomsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/rooms/$code': typeof RoomsCodeRoute
@@ -74,9 +90,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/editor': typeof EditorRoute
   '/new-game': typeof NewGameRoute
   '/play': typeof PlayRoute
+  '/privacy': typeof PrivacyRoute
   '/rooms': typeof RoomsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/rooms/$code': typeof RoomsCodeRoute
@@ -85,27 +103,33 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/editor'
     | '/new-game'
     | '/play'
+    | '/privacy'
     | '/rooms'
     | '/settings'
     | '/rooms/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/editor'
     | '/new-game'
     | '/play'
+    | '/privacy'
     | '/rooms'
     | '/settings'
     | '/rooms/$code'
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/editor'
     | '/new-game'
     | '/play'
+    | '/privacy'
     | '/rooms'
     | '/settings'
     | '/rooms/$code'
@@ -113,9 +137,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   EditorRoute: typeof EditorRoute
   NewGameRoute: typeof NewGameRoute
   PlayRoute: typeof PlayRoute
+  PrivacyRoute: typeof PrivacyRoute
   RoomsRoute: typeof RoomsRouteWithChildren
   SettingsRoute: typeof SettingsRoute
 }
@@ -127,6 +153,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/editor': {
@@ -148,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/play'
       fullPath: '/play'
       preLoaderRoute: typeof PlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rooms': {
@@ -186,9 +226,11 @@ const RoomsRouteWithChildren = RoomsRoute._addFileChildren(RoomsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   EditorRoute: EditorRoute,
   NewGameRoute: NewGameRoute,
   PlayRoute: PlayRoute,
+  PrivacyRoute: PrivacyRoute,
   RoomsRoute: RoomsRouteWithChildren,
   SettingsRoute: SettingsRoute,
 }

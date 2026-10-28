@@ -1,6 +1,7 @@
 import { GearSix, GridFour, Play, UsersThree } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
 import { listRulePacks } from '@/core'
+import { AccountChip } from '@/features/account'
 import { Button } from '@/shared/ui/button'
 
 export function HomePage() {
@@ -11,6 +12,7 @@ export function HomePage() {
         <img src="/favicon.svg" alt="" className="mx-auto size-20" />
         <h1 className="text-4xl font-semibold tracking-tight">Lexcraft</h1>
         <p className="text-muted-foreground">A customizable crossword board game. Play the standard board or design, save and share your own.</p>
+        <AccountChip className="mx-auto mt-2" />
       </header>
       <nav aria-label="Main" className="flex flex-col gap-3">
         <Button asChild size="lg">

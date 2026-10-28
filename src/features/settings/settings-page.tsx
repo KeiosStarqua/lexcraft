@@ -1,3 +1,4 @@
+import { SettingsAccountCard } from '@/features/account'
 import { usePwaStatus } from '@/shared/pwa/use-pwa-status'
 import { Badge } from '@/shared/ui/badge'
 import { Card, CardDescription, CardTitle } from '@/shared/ui/card'
@@ -9,6 +10,7 @@ export function SettingsPage() {
 
   return (
     <PageShell title="Settings" description="Preferences will appear here.">
+      <SettingsAccountCard />
       <Card>
         <CardTitle>Offline</CardTitle>
         <CardDescription>
